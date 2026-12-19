@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="Gastos & Ingresos PWA - Controla tus finanzas con gráficos y metas de ahorro">
+  <title>Gastos & Ingresos</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <h1>💰 Gastos & Ingresos</h1>
+    <div class="header-stats">
+      <span id="total-income" class="stat-income">+$0</span>
+      <span id="total-expenses" class="stat-expense">-$0</span>
+      <span id="balance" class="stat-balance">$0</span>
+      <span id="expense-count" class="stat-count">0 movimientos</span>
+    </div>
+    <button id="theme-toggle" class="theme-toggle" aria-label="Cambiar tema" title="Modo oscuro/claro">
+      🌙
+    </button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones principales">
+    <button role="tab" id="tab-movements" class="tab-btn active" aria-selected="true" aria-controls="panel-movements" data-tab="movements">
+      <span class="tab-icon">📋</span>
+      <span class="tab-label">Movimientos</span>
+    </button>
+    <button role="tab" id="tab-charts" class="tab-btn" aria-selected="false" aria-controls="panel-charts" data-tab="charts" tabindex="-1">
+      <span class="tab-icon">📊</span>
+      <span class="tab-label">Gráficos</span>
+    </button>
+    <button role="tab" id="tab-goals" class="tab-btn" aria-selected="false" aria-controls="panel-goals" data-tab="goals" tabindex="-1">
+      <span class="tab-icon">🎯</span>
+      <span class="tab-label">Metas</span>
+    </button>
+  </nav>
+
+  <main class="main">
+    <!-- Panel: Movimientos -->
+    <section id="panel-movements" class="tab-panel active" role="tabpanel" aria-labelledby="tab-movements">
+      <form id="expense-form" class="expense-form">
+        <div class="form-row">
+          <select id="expense-type" required>
+            <option value="expense">💸 Gasto</option>
+            <option value="income">💰 Ingreso</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input type="text" id="expense-name" placeholder="Nombre" required autocomplete="off">
+          <input type="text" id="expense-amount" placeholder="Monto (ej: 1.000.000)" required inputmode="numeric">
+        </div>
+        <div class="form-row">
+          <select id="expense-category" required>
+            <option value="">Categoría</option>
+          </select>
+          <input type="date" id="expense-date" required>
+        </div>
+        <button type="submit" class="btn-primary" id="submit-btn">Agregar gasto</button>
+      </form>
+
+      <div class="filters">
+        <select id="filter-type">
+          <option value="">Todos</option>
+          <option value="income">💰 Ingresos</option>
+          <option value="expense">💸 Gastos</option>
+        </select>
+        <select id="filter-category">
+          <option value="">Todas las categorías</option>
+        </select>
+        <button id="clear-all" class="btn-danger">Limpiar todo</button>
+      </div>
+
+      <ul id="transactions-list" class="expense-list"></ul>
+
+      <div id="empty-state" class="empty-state hidden">
+        <p>📝 No hay movimientos registrados</p>
+        <p class="hint">Agrega tu primer gasto o ingreso arriba</p>
+      </div>
+    </section>
+
+    <!-- Panel: Gráficos -->
+    <section id="panel-charts" class="tab-panel" role="tabpanel" aria-labelledby="tab-charts" hidden>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Gastos por Categoría</h3>
+          <div class="chart-wrapper">
+            <canvas id="chart-expenses-category"></canvas>
+          </div>
+          <div id="chart-expenses-empty" class="chart-empty hidden">Agrega gastos para ver el gráfico</div>
+        </div>
+        <div class="chart-card">
+          <h3>Ingresos por Categoría</h3>
+          <div class="chart-wrapper">
+            <canvas id="chart-income-category"></canvas>
+          </div>
+          <div id="chart-income-empty" class="chart-empty hidden">Agrega ingresos para ver el gráfico</div>
+        </div>
+        <div class="chart-card wide">
+          <h3>Flujo Mensual (Últimos 6 meses)</h3>
+          <div class="chart-wrapper">
+            <canvas id="chart-monthly-flow"></canvas>
+          </div>
+          <div id="chart-monthly-empty" class="chart-empty hidden">Necesitas más datos para ver tendencias</div>
+        </div>
+        <div class="chart-card wide">
+          <h3>Balance Acumulado</h3>
+          <div class="chart-wrapper">
+            <canvas id="chart-balance"></canvas>
+          </div>
+          <div id="chart-balance-empty" class="chart-empty hidden">Agrega movimientos para ver el balance</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel: Metas de Ahorro -->
+    <section id="panel-goals" class="tab-panel" role="tabpanel" aria-labelledby="tab-goals" hidden>
+      <div class="goals-header">
+        <h2>Metas de Ahorro</h2>
+        <button id="add-goal-btn" class="btn-primary">+ Nueva Meta</button>
+      </div>
+
+      <form id="goal-form" class="goal-form hidden">
+        <div class="form-row">
+          <input type="text" id="goal-name" placeholder="Nombre de la meta (ej: Vacaciones, Emergencia)" required>
+        </div>
+        <div class="form-row">
+          <input type="text" id="goal-target" placeholder="Meta (ej: 5.000.000)" required inputmode="numeric">
+          <input type="date" id="goal-deadline" required>
+        </div>
+        <div class="form-row">
+          <select id="goal-type" required>
+            <option value="savings">💰 Ahorro (meta de acumular)</option>
+            <option value="expense_limit">💸 Límite de gasto mensual</option>
+          </select>
+        </div>
+        <div class="form-row" id="goal-category-row">
+          <select id="goal-category">
+            <option value="">Categoría (para límite de gasto)</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="cancel-goal" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Meta</button>
+        </div>
+      </form>
+
+      <div id="goals-list" class="goals-list"></div>
+
+      <div id="goals-empty" class="empty-state hidden">
+        <p>🎯 No hay metas configuradas</p>
+        <p class="hint">Crea tu primera meta de ahorro o límite de gasto</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Funciona offline · Datos guardados localmente</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    // Service Worker solo en HTTP/HTTPS (no en file://)
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => console.log('SW registrado:', reg.scope))
+        .catch(err => console.log('SW error:', err));
+    } else if (location.protocol === 'file:') {
+      console.log('Modo archivo local: Service Worker deshabilitado (usa Live Server para PWA completa)');
+    }
+  </script>
+</body>
+</html>

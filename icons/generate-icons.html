@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head><title>Generar Iconos PWA</title></head>
+<body>
+  <canvas id="canvas"></canvas>
+  <script>
+    const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawIcon(size) {
+      canvas.width = size;
+      canvas.height = size;
+      const r = size / 2;
+      const center = size / 2;
+
+      // Fondo degradado
+      const gradient = ctx.createLinearGradient(0, 0, size, size);
+      gradient.addColorStop(0, '#2563eb');
+      gradient.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, size * 0.2);
+      ctx.fill();
+
+      // Símbolo €
+      ctx.fillStyle = 'white';
+      ctx.font = `bold ${size * 0.5}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💰', center, center + size * 0.02);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    sizes.forEach(size => {
+      const dataUrl = drawIcon(size);
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `icon-${size}.png`;
+      link.click();
+    });
+
+    alert('Iconos generados. Verifica la carpeta de descargas y muévelos a /icons/');
+  </script>
+</body>
+</html>
