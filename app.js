@@ -2024,6 +2024,14 @@ function openModal(modalId) {
   modal.classList.add('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
 
+  // Prevent the click that opened the modal from immediately closing it
+  // (the click can leak through to the backdrop right after showModal())
+  const blockFirstClick = (e) => {
+    e.stopImmediatePropagation();
+    modal.removeEventListener('click', blockFirstClick, true);
+  };
+  modal.addEventListener('click', blockFirstClick, { capture: true });
+
   // Prevent native dialog close on backdrop click (we handle it via our custom backdrop)
   const handleNativeClose = (e) => {
     if (e.target === modal) {
