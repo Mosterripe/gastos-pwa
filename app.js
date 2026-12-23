@@ -2024,11 +2024,6 @@ function openModal(modalId) {
   modal.classList.add('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
 
-  // Mark as just opened so the backdrop click handler ignores the click
-  // that triggered the modal (it can leak through right after showModal()).
-  // This does NOT block clicks on buttons inside the modal.
-  modal.dataset.justOpened = 'true';
-
   // Prevent native dialog close on backdrop click (we handle it via our custom backdrop)
   const handleNativeClose = (e) => {
     if (e.target === modal) {
@@ -2040,20 +2035,20 @@ function openModal(modalId) {
   // Trap focus
   setTimeout(() => trapFocus(modal), 0);
 
-  // Close on custom backdrop click
-  modal.querySelector('.modal-backdrop')?.addEventListener('click', () => {
-    if (modal.dataset.justOpened === 'true') {
-      modal.dataset.justOpened = 'false';
-      return; // Ignore the click that opened the modal
-    }
-    modal.removeEventListener('click', handleNativeClose);
-    closeModal(modalId);
-  }, { once: true });
-
-  // Clear the flag after a frame so later backdrop clicks work normally
-  requestAnimationFrame(() => {
-    modal.dataset.justOpened = 'false';
-  });
+  // Close on custom backdrop click.
+  // Use setTimeout(0) so the click that opened the modal has finished
+  // before we attach the backdrop listener, preventing it from closing
+  // the modal immediately after opening.
+  const backdrop = modal.querySelector('.modal-backdrop');
+  if (backdrop) {
+    setTimeout(() => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target !== backdrop) return; // Only close if click was directly on backdrop
+        modal.removeEventListener('click', handleNativeClose);
+        closeModal(modalId);
+      });
+    }, 0);
+  }
 }
 
 function closeModal(modalId) {
@@ -2109,8 +2104,14 @@ function showConfirm(message, onConfirm, onCancel) {
 
   const okBtn = document.getElementById('confirm-ok');
   const cancelBtn = document.getElementById('confirm-cancel');
-  okBtn?.addEventListener('click', handleConfirm, { once: true });
-  cancelBtn?.addEventListener('click', handleCancel, { once: true });
+  okBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleConfirm(e);
+  }, { once: true });
+  cancelBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleCancel(e);
+  }, { once: true });
   modal.addEventListener('close', handleClose, { once: true });
 
   openModal('confirm-modal');
