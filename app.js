@@ -2024,6 +2024,12 @@ function openModal(modalId) {
   modal.classList.add('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
 
+  // Flag to ignore the click that triggered the modal opening.
+  // The click can leak through to the backdrop right after showModal(),
+  // so we ignore backdrop clicks for a short window after opening.
+  modal._justOpened = true;
+  setTimeout(() => { modal._justOpened = false; }, 150);
+
   // Prevent native dialog close on backdrop click (we handle it via our custom backdrop)
   const handleNativeClose = (e) => {
     if (e.target === modal) {
@@ -2035,19 +2041,15 @@ function openModal(modalId) {
   // Trap focus
   setTimeout(() => trapFocus(modal), 0);
 
-  // Close on custom backdrop click.
-  // Use setTimeout(0) so the click that opened the modal has finished
-  // before we attach the backdrop listener, preventing it from closing
-  // the modal immediately after opening.
+  // Close on custom backdrop click
   const backdrop = modal.querySelector('.modal-backdrop');
   if (backdrop) {
-    setTimeout(() => {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target !== backdrop) return; // Only close if click was directly on backdrop
-        modal.removeEventListener('click', handleNativeClose);
-        closeModal(modalId);
-      });
-    }, 0);
+    backdrop.addEventListener('click', (e) => {
+      if (modal._justOpened) return; // Ignore the click that opened the modal
+      if (e.target !== backdrop) return; // Only close if click was directly on backdrop
+      modal.removeEventListener('click', handleNativeClose);
+      closeModal(modalId);
+    }, { once: true });
   }
 }
 
@@ -2112,7 +2114,6 @@ function showConfirm(message, onConfirm, onCancel) {
     e.stopPropagation();
     handleCancel(e);
   }, { once: true });
-  modal.addEventListener('close', handleClose, { once: true });
 
   openModal('confirm-modal');
 }
