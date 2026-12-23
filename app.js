@@ -2035,40 +2035,16 @@ function openModal(modalId) {
   // Trap focus
   setTimeout(() => trapFocus(modal), 0);
 
-  // Close on custom backdrop click.
-  // We ignore clicks for 150ms after opening so the click that opened
-  // the modal doesn't immediately close it.
-  modal._justOpened = true;
-  setTimeout(() => { modal._justOpened = false; }, 150);
-
-  const backdrop = modal.querySelector('.modal-backdrop');
-  if (backdrop) {
-    const handleBackdropClick = (e) => {
-      if (modal._justOpened) return;
-      if (e.target !== backdrop) return;
-      closeModal(modalId);
-    };
-    backdrop.addEventListener('click', handleBackdropClick);
-    // Store handler so it can be removed when closing via buttons
-    modal._backdropHandler = handleBackdropClick;
-    modal._nativeCloseHandler = handleNativeClose;
-  }
+  // Close on custom backdrop click
+  modal.querySelector('.modal-backdrop')?.addEventListener('click', () => {
+    modal.removeEventListener('click', handleNativeClose);
+    closeModal(modalId);
+  }, { once: true });
 }
 
 function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
-
-  // Remove backdrop and native close listeners if they were stored
-  if (modal._backdropHandler) {
-    modal.querySelector('.modal-backdrop')?.removeEventListener('click', modal._backdropHandler);
-    modal._backdropHandler = null;
-  }
-  if (modal._nativeCloseHandler) {
-    modal.removeEventListener('click', modal._nativeCloseHandler);
-    modal._nativeCloseHandler = null;
-  }
-  delete modal._justOpened;
 
   modal.classList.remove('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
@@ -2090,13 +2066,15 @@ function showConfirm(message, onConfirm, onCancel) {
 
   let confirmed = false;
 
-  const handleConfirm = () => {
+  const handleConfirm = (e) => {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
     confirmed = true;
     console.log('[confirm] Confirm clicked');
     onConfirm?.();
     cleanup();
   };
-  const handleCancel = () => {
+  const handleCancel = (e) => {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
     console.log('[confirm] Cancel clicked');
     onCancel?.();
     cleanup();
@@ -2107,28 +2085,21 @@ function showConfirm(message, onConfirm, onCancel) {
     const cancelBtn = document.getElementById('confirm-cancel');
     okBtn?.removeEventListener('click', handleConfirm);
     cancelBtn?.removeEventListener('click', handleCancel);
-    modal.removeEventListener('close', handleClose);
     closeModal('confirm-modal');
-  }
-
-  function handleClose() {
-    if (confirmed) return;
-    console.log('[confirm] Modal closed');
-    cleanup();
   }
 
   const okBtn = document.getElementById('confirm-ok');
   const cancelBtn = document.getElementById('confirm-cancel');
-  okBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    handleConfirm(e);
-  }, { once: true });
-  cancelBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    handleCancel(e);
-  }, { once: true });
+  okBtn?.addEventListener('click', handleConfirm, { once: true });
+  cancelBtn?.addEventListener('click', handleCancel, { once: true });
 
-  openModal('confirm-modal');
+  // Open the modal on the next event loop tick so the click that opened
+  // it doesn't leak through to the backdrop and close it immediately.
+  setTimeout(() => {
+    modal.showModal();
+    modal.classList.add('modal--open');
+    modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
+  }, 0);
 }
 
 // =========================================
