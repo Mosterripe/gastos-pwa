@@ -364,8 +364,26 @@ async function loadData() {
       ).then((r) => r.json()),
     ]);
 
-    transactions = tx || [];
-    goals = gl || [];
+    transactions = (tx || []).map((t) => ({
+      id: t.id,
+      type: t.type,
+      name: t.description,
+      amount: t.amount,
+      category: t.category,
+      date: t.date,
+      recurring: false,
+      createdAt: t.created_at,
+    }));
+    goals = (gl || []).map((g) => ({
+      id: g.id,
+      name: g.name,
+      target: g.target_amount,
+      deadline: g.deadline,
+      type: g.type,
+      category: g.category,
+      current: g.current_amount,
+      createdAt: g.created_at,
+    }));
     if (st && st.length) {
       const savedSettings = {};
       st.forEach((s) => {
@@ -446,7 +464,15 @@ async function syncTransactionsToSupabase() {
     if (transactions.length > 0) {
       await supabaseFetch('transactions', {
         method: 'POST',
-        body: JSON.stringify(transactions.map((t) => ({ ...t, device_id: deviceId }))),
+        body: JSON.stringify(transactions.map((t) => ({
+          device_id: deviceId,
+          description: t.name,
+          amount: t.amount,
+          type: t.type,
+          category: t.category,
+          date: t.date,
+          created_at: t.createdAt || new Date().toISOString(),
+        }))),
       });
     }
   } catch (e) {
@@ -464,7 +490,16 @@ async function syncGoalsToSupabase() {
     if (goals.length > 0) {
       await supabaseFetch('goals', {
         method: 'POST',
-        body: JSON.stringify(goals.map((g) => ({ ...g, device_id: deviceId }))),
+        body: JSON.stringify(goals.map((g) => ({
+          device_id: deviceId,
+          name: g.name,
+          target_amount: g.target,
+          current_amount: g.current ?? 0,
+          deadline: g.deadline,
+          type: g.type,
+          category: g.category,
+          created_at: g.createdAt || new Date().toISOString(),
+        }))),
       });
     }
   } catch (e) {
