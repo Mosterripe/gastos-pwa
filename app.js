@@ -180,8 +180,8 @@ async function loadExchangeRates() {
 
   exchangeRatesPromise = (async () => {
     try {
-      // Frankfurter API: base COP, get rates for our currencies
-      const response = await fetch('https://api.frankfurter.app/v1/latest?base=COP&symbols=USD,EUR,MXN');
+      // Frankfurter API via Vercel proxy (avoids CORS issues from the browser)
+      const response = await fetch('/api/exchange-rates');
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
