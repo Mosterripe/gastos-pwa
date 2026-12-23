@@ -10,6 +10,17 @@ const STORAGE_KEY = 'gastos-pwa-transactions';
 const GOALS_KEY = 'gastos-pwa-goals';
 const SETTINGS_KEY = 'gastos-pwa-settings';
 const THEME_KEY = 'gastos-pwa-theme';
+const DEVICE_ID_KEY = 'gastos-pwa-device-id';
+
+// Genera o recupera un identificador de dispositivo único para aislar los datos en Supabase
+function getDeviceId() {
+  let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  }
+  return deviceId;
+}
 
 const EXPENSE_CATEGORIES = {
   food: '🍔 Comida',
@@ -319,8 +330,53 @@ function prefersReducedMotion() {
 // =========================================
 // STORAGE
 // =========================================
-function loadData() {
+async function loadData() {
+  const deviceId = getDeviceId();
   try {
+    // Try Supabase first (cloud)
+    const [tx, gl, st] = await Promise.all([
+      fetch(
+        `https://lqvbthbftbfuenqznfrg.supabase.co/rest/v1/transactions?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`,
+        {
+          headers: {
+            apikey: 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
+            Authorization: 'Bearer sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
+          },
+        }
+      ).then((r) => r.json()),
+      fetch(
+        `https://lqvbthbftbfuenqznfrg.supabase.co/rest/v1/goals?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`,
+        {
+          headers: {
+            apikey: 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
+            Authorization: 'Bearer sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
+          },
+        }
+      ).then((r) => r.json()),
+      fetch(
+        `https://lqvbthbftbfuenqznfrg.supabase.co/rest/v1/settings?device_id=eq.${encodeURIComponent(deviceId)}`,
+        {
+          headers: {
+            apikey: 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
+            Authorization: 'Bearer sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
+          },
+        }
+      ).then((r) => r.json()),
+    ]);
+
+    transactions = tx || [];
+    goals = gl || [];
+    if (st && st.length) {
+      const savedSettings = {};
+      st.forEach((s) => {
+        savedSettings[s.key] = s.value === 'true' || s.value === 'false' ? s.value === 'true' : s.value;
+      });
+      settings = { ...settings, ...savedSettings };
+    }
+
+    console.log('[app.js] Data loaded from Supabase:', { transactions: transactions.length, goals: goals.length });
+  } catch (e) {
+    console.warn('Supabase load failed, falling back to localStorage:', e);
     const tx = localStorage.getItem(STORAGE_KEY);
     const gl = localStorage.getItem(GOALS_KEY);
     const st = localStorage.getItem(SETTINGS_KEY);
@@ -328,30 +384,137 @@ function loadData() {
     transactions = tx ? JSON.parse(tx) : [];
     goals = gl ? JSON.parse(gl) : [];
     settings = st ? { ...settings, ...JSON.parse(st) } : settings;
-
-    // Ensure dates are strings
-    transactions.forEach(t => { if (t.date instanceof Date) t.date = t.date.toISOString().split('T')[0]; });
-    goals.forEach(g => { if (g.deadline instanceof Date) g.deadline = g.deadline.toISOString().split('T')[0]; });
-  } catch (e) {
-    console.error('Error loading data:', e);
-    transactions = [];
-    goals = [];
   }
+
+  // Ensure dates are strings
+  transactions.forEach((t) => {
+    if (t.date instanceof Date) t.date = t.date.toISOString().split('T')[0];
+  });
+  goals.forEach((g) => {
+    if (g.deadline instanceof Date) g.deadline = g.deadline.toISOString().split('T')[0];
+  });
 }
 
 function saveTransactions() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions)); }
   catch (e) { console.error('Error saving transactions:', e); }
+  syncTransactionsToSupabase();
 }
 
 function saveGoals() {
   try { localStorage.setItem(GOALS_KEY, JSON.stringify(goals)); }
   catch (e) { console.error('Error saving goals:', e); }
+  syncGoalsToSupabase();
 }
 
 function saveSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
   catch (e) { console.error('Error saving settings:', e); }
+  syncSettingsToSupabase();
+}
+
+// =========================================
+// CLOUD SYNC (Supabase) - fire and forget
+// =========================================
+const SUPABASE_URL = 'https://lqvbthbftbfuenqznfrg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO';
+
+async function supabaseFetch(path, options = {}) {
+  const url = `${SUPABASE_URL}/rest/v1/${path}`;
+  const headers = {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+  const response = await fetch(url, { ...options, headers });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`Supabase ${response.status}: ${text}`);
+  }
+  if (response.status === 204) return [];
+  return response.json();
+}
+
+async function syncTransactionsToSupabase() {
+  try {
+    const deviceId = getDeviceId();
+    await supabaseFetch(
+      `transactions?device_id=eq.${encodeURIComponent(deviceId)}`,
+      { method: 'DELETE' }
+    );
+    if (transactions.length > 0) {
+      await supabaseFetch('transactions', {
+        method: 'POST',
+        body: JSON.stringify(transactions.map((t) => ({ ...t, device_id: deviceId }))),
+      });
+    }
+  } catch (e) {
+    console.warn('Supabase sync transactions failed:', e);
+  }
+}
+
+async function syncGoalsToSupabase() {
+  try {
+    const deviceId = getDeviceId();
+    await supabaseFetch(
+      `goals?device_id=eq.${encodeURIComponent(deviceId)}`,
+      { method: 'DELETE' }
+    );
+    if (goals.length > 0) {
+      await supabaseFetch('goals', {
+        method: 'POST',
+        body: JSON.stringify(goals.map((g) => ({ ...g, device_id: deviceId }))),
+      });
+    }
+  } catch (e) {
+    console.warn('Supabase sync goals failed:', e);
+  }
+}
+
+async function syncSettingsToSupabase() {
+  try {
+    const deviceId = getDeviceId();
+    await supabaseFetch(
+      `settings?device_id=eq.${encodeURIComponent(deviceId)}`,
+      { method: 'DELETE' }
+    );
+    const rows = Object.entries(settings).map(([key, value]) => ({
+      device_id: deviceId,
+      key,
+      value: String(value),
+    }));
+    if (rows.length > 0) {
+      await supabaseFetch('settings', {
+        method: 'POST',
+        body: JSON.stringify(rows),
+      });
+    }
+  } catch (e) {
+    console.warn('Supabase sync settings failed:', e);
+  }
+}
+
+async function resetSupabaseData() {
+  try {
+    const deviceId = getDeviceId();
+    await Promise.all([
+      supabaseFetch(
+        `transactions?device_id=eq.${encodeURIComponent(deviceId)}`,
+        { method: 'DELETE' }
+      ),
+      supabaseFetch(
+        `goals?device_id=eq.${encodeURIComponent(deviceId)}`,
+        { method: 'DELETE' }
+      ),
+      supabaseFetch(
+        `settings?device_id=eq.${encodeURIComponent(deviceId)}`,
+        { method: 'DELETE' }
+      ),
+    ]);
+  } catch (e) {
+    console.warn('Supabase reset failed:', e);
+  }
 }
 
 // =========================================
@@ -2683,8 +2846,9 @@ function setupEventListeners() {
   });
 
   elements.resetAllDataBtn.addEventListener('click', () => {
-    showConfirm('¿Restablecer TODOS los datos (movimientos, metas, configuración)?', () => {
+    showConfirm('¿Restablecer TODOS los datos (movimientos, metas, configuración)?', async () => {
       localStorage.clear();
+      await resetSupabaseData();
       location.reload();
     });
   });
@@ -2971,11 +3135,11 @@ function initElements() {
   };
 }
 
-function init() {
+async function init() {
   console.log('[app.js] Initializing...');
 
   initElements();
-  loadData();
+  await loadData();
   loadTheme();
   loadSettings();
 
