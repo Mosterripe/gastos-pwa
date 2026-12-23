@@ -450,8 +450,9 @@ async function supabaseFetch(path, options = {}) {
     const text = await response.text().catch(() => '');
     throw new Error(`Supabase ${response.status}: ${text}`);
   }
-  if (response.status === 204) return [];
-  return response.json();
+  const text = await response.text();
+  if (!text) return [];
+  return JSON.parse(text);
 }
 
 async function syncTransactionsToSupabase() {
