@@ -2024,12 +2024,6 @@ function openModal(modalId) {
   modal.classList.add('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
 
-  // Flag to ignore the click that triggered the modal opening.
-  // The click can leak through to the backdrop right after showModal(),
-  // so we ignore backdrop clicks for a short window after opening.
-  modal._justOpened = true;
-  setTimeout(() => { modal._justOpened = false; }, 150);
-
   // Prevent native dialog close on backdrop click (we handle it via our custom backdrop)
   const handleNativeClose = (e) => {
     if (e.target === modal) {
@@ -2041,21 +2035,40 @@ function openModal(modalId) {
   // Trap focus
   setTimeout(() => trapFocus(modal), 0);
 
-  // Close on custom backdrop click
+  // Close on custom backdrop click.
+  // We ignore clicks for 150ms after opening so the click that opened
+  // the modal doesn't immediately close it.
+  modal._justOpened = true;
+  setTimeout(() => { modal._justOpened = false; }, 150);
+
   const backdrop = modal.querySelector('.modal-backdrop');
   if (backdrop) {
-    backdrop.addEventListener('click', (e) => {
-      if (modal._justOpened) return; // Ignore the click that opened the modal
-      if (e.target !== backdrop) return; // Only close if click was directly on backdrop
-      modal.removeEventListener('click', handleNativeClose);
+    const handleBackdropClick = (e) => {
+      if (modal._justOpened) return;
+      if (e.target !== backdrop) return;
       closeModal(modalId);
-    }, { once: true });
+    };
+    backdrop.addEventListener('click', handleBackdropClick);
+    // Store handler so it can be removed when closing via buttons
+    modal._backdropHandler = handleBackdropClick;
+    modal._nativeCloseHandler = handleNativeClose;
   }
 }
 
 function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
+
+  // Remove backdrop and native close listeners if they were stored
+  if (modal._backdropHandler) {
+    modal.querySelector('.modal-backdrop')?.removeEventListener('click', modal._backdropHandler);
+    modal._backdropHandler = null;
+  }
+  if (modal._nativeCloseHandler) {
+    modal.removeEventListener('click', modal._nativeCloseHandler);
+    modal._nativeCloseHandler = null;
+  }
+  delete modal._justOpened;
 
   modal.classList.remove('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
