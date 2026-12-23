@@ -2024,13 +2024,10 @@ function openModal(modalId) {
   modal.classList.add('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
 
-  // Prevent the click that opened the modal from immediately closing it
-  // (the click can leak through to the backdrop right after showModal())
-  const blockFirstClick = (e) => {
-    e.stopImmediatePropagation();
-    modal.removeEventListener('click', blockFirstClick, true);
-  };
-  modal.addEventListener('click', blockFirstClick, { capture: true });
+  // Mark as just opened so the backdrop click handler ignores the click
+  // that triggered the modal (it can leak through right after showModal()).
+  // This does NOT block clicks on buttons inside the modal.
+  modal.dataset.justOpened = 'true';
 
   // Prevent native dialog close on backdrop click (we handle it via our custom backdrop)
   const handleNativeClose = (e) => {
@@ -2045,9 +2042,18 @@ function openModal(modalId) {
 
   // Close on custom backdrop click
   modal.querySelector('.modal-backdrop')?.addEventListener('click', () => {
+    if (modal.dataset.justOpened === 'true') {
+      modal.dataset.justOpened = 'false';
+      return; // Ignore the click that opened the modal
+    }
     modal.removeEventListener('click', handleNativeClose);
     closeModal(modalId);
   }, { once: true });
+
+  // Clear the flag after a frame so later backdrop clicks work normally
+  requestAnimationFrame(() => {
+    modal.dataset.justOpened = 'false';
+  });
 }
 
 function closeModal(modalId) {
