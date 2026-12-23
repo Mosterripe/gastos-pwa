@@ -239,12 +239,6 @@ function updateExchangeRateTicker() {
   el.innerHTML = html || 'Tasas no disponibles';
 }
 
-function initExchangeRates() {
-  })();
-
-  return exchangeRatesPromise;
-}
-
 // Initialize exchange rates on app start
 function initExchangeRates() {
   loadExchangeRates().then(() => {
