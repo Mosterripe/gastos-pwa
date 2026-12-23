@@ -2351,10 +2351,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Variable para deshacer eliminación de transacción
-let undoneTransaction = null;
-let undoneTransactionIndex = null;
-
 function deleteTransaction(id) {
   console.log('[delete] deleteTransaction called for:', id);
   const idStr = String(id);
