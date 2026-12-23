@@ -2064,7 +2064,10 @@ function showConfirm(message, onConfirm, onCancel) {
   }
   document.getElementById('confirm-message').textContent = message;
 
+  let confirmed = false;
+
   const handleConfirm = () => {
+    confirmed = true;
     console.log('[confirm] Confirm clicked');
     onConfirm?.();
     cleanup();
@@ -2085,6 +2088,7 @@ function showConfirm(message, onConfirm, onCancel) {
   }
 
   function handleClose() {
+    if (confirmed) return;
     console.log('[confirm] Modal closed');
     cleanup();
   }
