@@ -2096,9 +2096,7 @@ function showConfirm(message, onConfirm, onCancel) {
   // Open the modal on the next event loop tick so the click that opened
   // it doesn't leak through to the backdrop and close it immediately.
   setTimeout(() => {
-    modal.showModal();
-    modal.classList.add('modal--open');
-    modal.querySelector('.modal-backdrop')?.classList.add('modal-backdrop--open');
+    openModal('confirm-modal');
   }, 0);
 }
 
