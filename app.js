@@ -171,6 +171,7 @@ async function loadExchangeRates() {
       const { rates, timestamp } = JSON.parse(cached);
       if (Date.now() - timestamp < EXCHANGE_RATE_CACHE_DURATION) {
         exchangeRates = { ...FALLBACK_RATES, ...rates };
+        updateExchangeRateTicker();
         return exchangeRates;
       }
     } catch (e) {
@@ -195,13 +196,50 @@ async function loadExchangeRates() {
 
       exchangeRates = { ...FALLBACK_RATES, ...rates };
       console.log('Exchange rates updated from Frankfurter:', exchangeRates);
+      updateExchangeRateTicker();
     } catch (e) {
       console.warn('Failed to load exchange rates from Frankfurter, using fallback:', e);
       exchangeRates = { ...FALLBACK_RATES };
+      updateExchangeRateTicker();
     } finally {
       exchangeRatesPromise = null;
     }
     return exchangeRates;
+  })();
+
+  return exchangeRatesPromise;
+}
+
+// Update the exchange rate ticker with current rates
+function updateExchangeRateTicker() {
+  const el = document.getElementById('exchange-rates-marquee');
+  if (!el) return;
+
+  const formatRate = (rate) => {
+    const n = Number(rate);
+    if (n >= 1000) return Math.round(n).toLocaleString('es-CO');
+    if (n >= 100) return n.toFixed(0).toLocaleString('es-CO');
+    if (n >= 10) return n.toFixed(1).toLocaleString('es-CO');
+    return n.toFixed(2).toLocaleString('es-CO');
+  };
+
+  // Convert COP-based rates to "1 foreign = X COP" for display
+  const items = [];
+  if (exchangeRates.USD) items.push({ symbol: 'USD', value: 1 / exchangeRates.USD });
+  if (exchangeRates.EUR) items.push({ symbol: 'EUR', value: 1 / exchangeRates.EUR });
+  if (exchangeRates.MXN) items.push({ symbol: 'MXN', value: 1 / exchangeRates.MXN });
+
+  const html = items
+    .map(
+      (item) =>
+        `<span class="exchange-ticker__rate"><span class="exchange-ticker__symbol">1 ${item.symbol}</span> = <span class="exchange-ticker__value">${formatRate(item.value)} COP</span></span>`
+    )
+    .join('  |  ');
+
+  el.innerHTML = html || 'Tasas no disponibles';
+}
+
+function initExchangeRates() {
   })();
 
   return exchangeRatesPromise;
@@ -337,34 +375,16 @@ function prefersReducedMotion() {
 async function loadData() {
   const deviceId = getDeviceId();
   try {
-    // Try Supabase first (cloud)
+    // Try Supabase via serverless proxy (no keys exposed in frontend)
     const [tx, gl, st] = await Promise.all([
       fetch(
-        `https://lqvbthbftbfuenqznfrg.supabase.co/rest/v1/transactions?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`,
-        {
-          headers: {
-            apikey: 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
-            Authorization: 'Bearer sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
-          },
-        }
+        `/api/supabase/transactions?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`
       ).then((r) => r.json()),
       fetch(
-        `https://lqvbthbftbfuenqznfrg.supabase.co/rest/v1/goals?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`,
-        {
-          headers: {
-            apikey: 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
-            Authorization: 'Bearer sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
-          },
-        }
+        `/api/supabase/goals?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`
       ).then((r) => r.json()),
       fetch(
-        `https://lqvbthbftbfuenqznfrg.supabase.co/rest/v1/settings?device_id=eq.${encodeURIComponent(deviceId)}`,
-        {
-          headers: {
-            apikey: 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
-            Authorization: 'Bearer sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO',
-          },
-        }
+        `/api/supabase/settings?device_id=eq.${encodeURIComponent(deviceId)}`
       ).then((r) => r.json()),
     ]);
 
@@ -438,14 +458,10 @@ function saveSettings() {
 // =========================================
 // CLOUD SYNC (Supabase) - fire and forget
 // =========================================
-const SUPABASE_URL = 'https://lqvbthbftbfuenqznfrg.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO';
-
 async function supabaseFetch(path, options = {}) {
-  const url = `${SUPABASE_URL}/rest/v1/${path}`;
+  // Via proxy serverless (claves configuradas en Vercel env vars, no en el frontend)
+  const url = `/api/supabase/${path}`;
   const headers = {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
     'Content-Type': 'application/json',
     ...options.headers,
   };
