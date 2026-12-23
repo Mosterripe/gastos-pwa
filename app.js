@@ -85,6 +85,10 @@ let exchangeRatesPromise = null;
 const EXCHANGE_RATE_CACHE_KEY = 'gastos-pwa-exchange-rates';
 const EXCHANGE_RATE_CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
+// Undo state for deleted transactions
+let undoneTransaction = null;
+let undoneTransactionIndex = null;
+
 // Calendar state
 let calCurrentDate = new Date();
 let calFilterType = 'all';
@@ -615,7 +619,7 @@ function initToast() {
   return showToast;
 }
 
-function showToast(message, type = 'info', duration = 3000) {
+function showToast(message, type = 'info', duration = 3000, action) {
   const toast = document.createElement('div');
   toast.className = `toast toast--${type}`;
   toast.setAttribute('role', 'alert');
@@ -623,12 +627,26 @@ function showToast(message, type = 'info', duration = 3000) {
 
   const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
 
+  const actionHtml = action
+    ? `<button class="toast__action" type="button">${escapeHtml(action.label)}</button>`
+    : '';
+
   toast.innerHTML = `
     <span class="toast__icon" aria-hidden="true">${icons[type] || icons.info}</span>
     <span class="toast__message">${escapeHtml(message)}</span>
+    ${actionHtml}
   `;
 
   toastContainer.appendChild(toast);
+
+  if (action) {
+    const btn = toast.querySelector('.toast__action');
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      action.handler();
+      toast.remove();
+    });
+  }
 
   // Auto remove
   setTimeout(() => {
@@ -2093,11 +2111,7 @@ function showConfirm(message, onConfirm, onCancel) {
   okBtn?.addEventListener('click', handleConfirm, { once: true });
   cancelBtn?.addEventListener('click', handleCancel, { once: true });
 
-  // Open the modal on the next event loop tick so the click that opened
-  // it doesn't leak through to the backdrop and close it immediately.
-  setTimeout(() => {
-    openModal('confirm-modal');
-  }, 0);
+  openModal('confirm-modal');
 }
 
 // =========================================
@@ -2337,30 +2351,52 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// Variable para deshacer eliminación de transacción
+let undoneTransaction = null;
+let undoneTransactionIndex = null;
+
 function deleteTransaction(id) {
   console.log('[delete] deleteTransaction called for:', id);
   const idStr = String(id);
-  const tx = transactions.find(t => String(t.id) === idStr);
+  const idx = transactions.findIndex(t => String(t.id) === idStr);
+  const tx = transactions[idx];
   console.log('[delete] Found transaction:', tx);
   if (!tx) {
     console.error('[delete] Transaction not found for id:', id);
     showToast('Error: movimiento no encontrado', 'error');
     return;
   }
-  showConfirm(`¿Eliminar "${tx.name}"?`, () => {
-    console.log('[delete] Confirm callback executed');
-    transactions = transactions.filter(t => String(t.id) !== idStr);
-    saveTransactions();
-    render();
-    renderGoals();
-    showToast('Movimiento eliminado', 'success');
-    hapticFeedback('medium');
 
-    if (swipingItem) {
-      swipingItem.classList.add('transaction-item--deleted');
-      setTimeout(() => { swipingItem = null; }, 300);
+  // Guardar para posible deshacer
+  undoneTransaction = { ...tx, _originalIndex: idx };
+  undoneTransactionIndex = idx;
+
+  // Eliminar optimísticamente
+  transactions = transactions.filter(t => String(t.id) !== idStr);
+  saveTransactions();
+  render();
+  renderGoals();
+  showToast('Movimiento eliminado', 'success', 5000, {
+    label: 'Deshacer',
+    handler: () => {
+      if (undoneTransaction) {
+        const { _originalIndex, ...txData } = undoneTransaction;
+        transactions.splice(_originalIndex, 0, txData);
+        saveTransactions();
+        render();
+        renderGoals();
+        showToast('Movimiento restaurado', 'info');
+        undoneTransaction = null;
+        undoneTransactionIndex = null;
+      }
     }
   });
+  hapticFeedback('medium');
+
+  if (swipingItem) {
+    swipingItem.classList.add('transaction-item--deleted');
+    setTimeout(() => { swipingItem = null; }, 300);
+  }
 }
 
 // =========================================
