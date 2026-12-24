@@ -101,6 +101,29 @@ let lastClickTime = 0;
 const CLICK_DEBOUNCE_MS = 300;
 
 // =========================================
+// VALIDACIÓN DE CORREO
+// =========================================
+const ALLOWED_DOMAINS = ['gmail.com', 'outlook.com', 'hotmail.com'];
+
+function validateEmail(email) {
+  if (!email || !email.includes('@')) {
+    return { valid: false, message: 'Ingresa un correo válido (ejemplo: tu-correo@gmail.com)' };
+  }
+
+  const parts = email.split('@');
+  if (parts.length !== 2 || parts[0].length === 0 || parts[1].length === 0) {
+    return { valid: false, message: 'Ingresa un correo válido (ejemplo: tu-correo@gmail.com)' };
+  }
+
+  const domain = parts[1].toLowerCase();
+  if (!ALLOWED_DOMAINS.includes(domain)) {
+    return { valid: false, message: 'Solo se permiten correos de Gmail, Outlook y Hotmail' };
+  }
+
+  return { valid: true, message: '' };
+}
+
+// =========================================
 // SESIÓN DE USUARIO Y ROUTING
 // =========================================
 let isLoggedIn = false;
@@ -3235,10 +3258,17 @@ function setupEventListeners() {
     e.preventDefault();
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
-    if (!email || !password) {
-      showToast('Ingresa correo y contraseña', 'error');
+
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      showToast(emailCheck.message, 'error');
       return;
     }
+    if (!password) {
+      showToast('Ingresa tu contraseña', 'error');
+      return;
+    }
+
     await doLogin(email, password);
   });
 
@@ -3248,10 +3278,22 @@ function setupEventListeners() {
     const name = document.getElementById('register-name').value.trim();
     const email = document.getElementById('register-email').value.trim();
     const password = document.getElementById('register-password').value;
-    if (!name || !email || !password) {
-      showToast('Completa todos los campos', 'error');
+
+    if (!name) {
+      showToast('Ingresa tu nombre completo', 'error');
       return;
     }
+
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      showToast(emailCheck.message, 'error');
+      return;
+    }
+    if (!password) {
+      showToast('Ingresa tu contraseña', 'error');
+      return;
+    }
+
     await doRegister(name, email, password);
   });
 
