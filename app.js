@@ -2899,13 +2899,23 @@ function exportData() {
 // Importar desde JSON o CSV
 function handleImport(file) {
   const reader = new FileReader();
-  const format = document.getElementById('import-format').value;
 
   reader.onload = (e) => {
     try {
-      if (format === 'json') {
-        const data = JSON.parse(e.target.result);
+      const text = e.target.result;
 
+      // Detectar automáticamente si es JSON o CSV
+      const trimmed = text.trim();
+      let data = null;
+
+      try {
+        data = JSON.parse(trimmed);
+      } catch {
+        data = null;
+      }
+
+      if (data) {
+        // Es JSON
         if (!data.transactions && !data.goals) {
           throw new Error('Archivo inválido');
         }
@@ -2939,11 +2949,9 @@ function handleImport(file) {
           saveSettings();
           loadSettings();
         }
-      }
-
-      if (format === 'csv') {
-        const text = e.target.result;
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      } else {
+        // Es CSV
+        const lines = trimmed.split('\n').map(l => l.trim()).filter(l => l.length > 0);
         let section = null;
 
         for (const line of lines) {
@@ -3007,11 +3015,7 @@ function handleImport(file) {
     }
   };
 
-  if (format === 'csv') {
-    reader.readAsText(file);
-  } else {
-    reader.readAsText(file);
-  }
+  reader.readAsText(file);
 }
 
 // =========================================
@@ -3290,22 +3294,7 @@ function setupEventListeners() {
       pdf: '📥 Descargar PDF',
       xlsx: '📥 Descargar Excel'
     };
-    elements.downloadExport.querySelector('span')?.textContent ?
-      elements.downloadExport.innerHTML = labels[format] :
-      elements.downloadExport.textContent = labels[format];
-    // Preservar el icono si existe
-    const btnText = labels[format];
-    elements.downloadExport.innerHTML = btnText;
-  });
-
-  // Cambiar accept del input de archivo según formato de importación
-  elements.importFormat.addEventListener('change', (e) => {
-    const format = e.target.value;
-    if (format === 'csv') {
-      elements.importFile.accept = '.csv';
-    } else {
-      elements.importFile.accept = '.json';
-    }
+    elements.downloadExport.innerHTML = labels[format];
   });
 
   // File drop area
@@ -3567,7 +3556,6 @@ function initElements() {
     downloadExport: document.getElementById('download-export'),
     doImport: document.getElementById('do-import'),
     exportFormat: document.getElementById('export-format'),
-    importFormat: document.getElementById('import-format'),
 
     // Charts
     trendCategorySelect: document.getElementById('trend-category-select'),

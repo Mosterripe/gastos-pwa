@@ -701,13 +701,6 @@
 
         <div role="tabpanel" id="ie-import" class="ie-panel" aria-labelledby="import-tab" hidden>
           <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);">Selecciona un archivo exportado previamente para restaurar tus datos.</p>
-          <div class="import-format" style="margin-bottom: var(--space-2);">
-            <label class="field-label" style="font-size: var(--text-xs);">Formato de archivo:</label>
-            <select id="import-format" class="form-select" style="max-width: 200px;">
-              <option value="json">JSON</option>
-              <option value="csv">CSV</option>
-            </select>
-          </div>
           <div class="import-options" style="margin-bottom: var(--space-4);">
             <label class="checkbox-label">
               <input type="checkbox" id="import-merge" checked>
@@ -716,10 +709,11 @@
             </label>
           </div>
           <div class="file-drop-area" id="file-drop-area" tabindex="0" role="button" aria-label="Área para soltar archivo">
-            <input type="file" id="import-file" hidden>
+            <input type="file" id="import-file" accept=".json,.csv" hidden>
             <span class="drop-icon" aria-hidden="true">📁</span>
             <span>Arrastra un archivo aquí o haz clic para seleccionar</span>
           </div>
+          <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-1);">Formatos aceptados: .json y .csv</p>
           <div id="import-preview" class="import-preview" hidden style="margin-top: var(--space-3); padding: var(--space-3); background: var(--color-bg-subtle); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--color-text-muted);"></div>
           <button type="button" id="do-import" class="btn btn--primary btn--full" disabled style="margin-top: var(--space-3);">Importar</button>
         </div>
