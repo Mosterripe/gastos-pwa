@@ -101,12 +101,25 @@ let lastClickTime = 0;
 const CLICK_DEBOUNCE_MS = 300;
 
 // =========================================
-// SESIÓN DE USUARIO
+// SESIÓN DE USUARIO Y ROUTING
 // =========================================
 let isLoggedIn = false;
 const SESSION_KEY = 'gastos-pwa-session';
 const USER_KEY = 'gastos-pwa-user';
 const USER_NAME_KEY = 'gastos-pwa-user-name';
+
+function getRoute() {
+  const hash = window.location.hash;
+  return hash === '#login' || hash === '#/login' ? 'login' : 'app';
+}
+
+function setRoute(route) {
+  if (route === 'login') {
+    window.location.hash = 'login';
+  } else {
+    window.location.hash = '';
+  }
+}
 
 function checkSession() {
   const saved = localStorage.getItem(SESSION_KEY);
@@ -116,11 +129,29 @@ function checkSession() {
     isLoggedIn = true;
     document.body.classList.remove('no-session');
     loginScreen?.classList.add('hidden');
+    // Si está logueado y está en /login, ir a la app
+    if (getRoute() === 'login') {
+      setRoute('app');
+    }
   } else {
     isLoggedIn = false;
     document.body.classList.add('no-session');
     loginScreen?.classList.remove('hidden');
+    // Si no está logueado, forzar ruta /login
+    if (getRoute() !== 'login') {
+      setRoute('login');
+    }
   }
+}
+
+function navigateToApp() {
+  localStorage.setItem(SESSION_KEY, 'true');
+  isLoggedIn = true;
+  document.body.classList.remove('no-session');
+  document.getElementById('login-screen')?.classList.add('hidden');
+  setRoute('app');
+  render();
+  renderGoals();
 }
 
 async function doLogin(email, password) {
@@ -132,25 +163,19 @@ async function doLogin(email, password) {
 
     if (response && response.length > 0) {
       const user = response[0];
-      localStorage.setItem(SESSION_KEY, 'true');
       localStorage.setItem(USER_KEY, email);
       localStorage.setItem(USER_NAME_KEY, user.name || '');
-      isLoggedIn = true;
-      document.body.classList.remove('no-session');
-      document.getElementById('login-screen')?.classList.add('hidden');
+      navigateToApp();
       showToast('Sesión iniciada', 'success');
     } else {
       showToast('Correo o contraseña incorrectos', 'error');
     }
   } catch (e) {
     console.warn('Login falló, usando respaldo local:', e);
-    // Respaldo: verificar en localStorage si Supabase no está disponible
     const savedEmail = localStorage.getItem(USER_KEY);
     if (savedEmail === email) {
       localStorage.setItem(SESSION_KEY, 'true');
-      isLoggedIn = true;
-      document.body.classList.remove('no-session');
-      document.getElementById('login-screen')?.classList.add('hidden');
+      navigateToApp();
       showToast('Sesión iniciada (local)', 'success');
     } else {
       showToast('Correo o contraseña incorrectos', 'error');
@@ -183,24 +208,40 @@ async function doRegister(name, email, password) {
       })
     });
 
-    localStorage.setItem(SESSION_KEY, 'true');
+    // Quedarse en el tab de login para que inicie sesión
     localStorage.setItem(USER_KEY, email);
     localStorage.setItem(USER_NAME_KEY, name);
-    isLoggedIn = true;
-    document.body.classList.remove('no-session');
-    document.getElementById('login-screen')?.classList.add('hidden');
-    showToast('Cuenta creada exitosamente', 'success');
+    document.getElementById('login-tab')?.classList.add('active');
+    document.getElementById('register-tab')?.classList.remove('active');
+    document.getElementById('login-form')?.classList.remove('hidden');
+    document.getElementById('register-form')?.classList.add('hidden');
+    document.getElementById('login-email')?.value = email; // precargar correo
+    showToast('Cuenta creada. Ahora inicia sesión para continuar', 'success');
   } catch (e) {
     console.warn('Registro falló en Supabase, usando respaldo local:', e);
-    // Respaldo: guardar solo en localStorage
-    localStorage.setItem(SESSION_KEY, 'true');
     localStorage.setItem(USER_KEY, email);
     localStorage.setItem(USER_NAME_KEY, name);
-    isLoggedIn = true;
-    document.body.classList.remove('no-session');
-    document.getElementById('login-screen')?.classList.add('hidden');
-    showToast('Cuenta creada (guardada localmente)', 'success');
+    document.getElementById('login-tab')?.classList.add('active');
+    document.getElementById('register-tab')?.classList.remove('active');
+    document.getElementById('login-form')?.classList.remove('hidden');
+    document.getElementById('register-form')?.classList.add('hidden');
+    document.getElementById('login-email')?.value = email;
+    showToast('Cuenta creada (local). Ahora inicia sesión para continuar', 'success');
   }
+}
+
+function logout() {
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(USER_NAME_KEY);
+  isLoggedIn = false;
+  document.body.classList.add('no-session');
+  document.getElementById('login-screen')?.classList.remove('hidden');
+  setRoute('login');
+  document.getElementById('login-email')?.value = '';
+  document.getElementById('login-password')?.value = '';
+  render();
+  renderGoals();
 }
 
 function showFieldError(input, message) {
@@ -3399,6 +3440,21 @@ function setupEventListeners() {
       await resetSupabaseData();
       location.reload();
     });
+  });
+
+  elements.logoutBtn?.addEventListener('click', () => {
+    showConfirm('¿Cerrar sesión? Se perderá el acceso a tus datos hasta que vuelvas a iniciar sesión.', () => {
+      logout();
+    });
+  });
+
+  // Manejar cambios en la URL (navegar a /login o volver a la app)
+  window.addEventListener('hashchange', () => {
+    if (getRoute() === 'login' && isLoggedIn) {
+      setRoute('app');
+    } else if (getRoute() !== 'login' && !isLoggedIn) {
+      setRoute('login');
+    }
   });
 
   // Settings form inputs

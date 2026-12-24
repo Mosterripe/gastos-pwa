@@ -30,8 +30,8 @@
       </div>
 
       <div class="login-tabs">
-        <button class="login-tab-btn active" data-login-tab="login">Iniciar sesión</button>
-        <button class="login-tab-btn" data-login-tab="register">Crear cuenta</button>
+        <button class="login-tab-btn active" id="login-tab" data-login-tab="login">Iniciar sesión</button>
+        <button class="login-tab-btn" id="register-tab" data-login-tab="register">Crear cuenta</button>
       </div>
 
       <!-- Formulario de inicio de sesión -->
@@ -70,8 +70,7 @@
       </form>
 
       <div class="login-footer">
-        <button type="button" class="login-link" data-login-tab="register">¿No tienes una cuenta? Regístrate</button>
-        <button type="button" class="login-link" data-login-tab="login">¿Ya tienes una cuenta? Inicia sesión</button>
+        <p style="font-size: var(--text-xs); color: var(--color-text-muted); text-align: center; margin-top: var(--space-3);">Gastos &amp; Ingresos · Inicia sesión para continuar</p>
       </div>
     </div>
   </div>
@@ -666,6 +665,7 @@
           <h4 class="settings-section__title">Privacidad</h4>
           <p class="setting-note">Tus datos se guardan en la nube (Supabase) y también en tu navegador para funcionar offline.</p>
           <button type="button" id="reset-all-data" class="btn btn--danger btn--sm">Restablecer todos los datos</button>
+          <button type="button" id="logout-btn" class="btn btn--danger btn--sm">Cerrar sesión</button>
         </section>
       </div>
       <footer class="modal__footer">
