@@ -2129,11 +2129,15 @@ function trapFocus(element) {
 
 function releaseFocusTrap() {
   if (focusTrapElement && focusTrapHandler) {
-    focusTrapElement.removeEventListener('keydown', focusTrapHandler);
+    try {
+      focusTrapElement.removeEventListener('keydown', focusTrapHandler);
+    } catch { /* ignore */ }
     focusTrapElement = null;
     focusTrapHandler = null;
   }
-  lastFocusedElement?.focus();
+  try {
+    lastFocusedElement?.focus();
+  } catch { /* ignore */ }
 }
 
 function openModal(modalId) {
@@ -2648,7 +2652,9 @@ function initKeyboardShortcuts() {
 
 function closeAllModals() {
   document.querySelectorAll('dialog[open]').forEach(dialog => {
-    dialog.close();
+    try {
+      dialog.close();
+    } catch { /* ignore */ }
     releaseFocusTrap();
   });
 }
