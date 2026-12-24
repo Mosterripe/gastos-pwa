@@ -218,14 +218,17 @@ async function doRegister(name, email, password) {
     localStorage.setItem(USER_KEY, email);
     localStorage.setItem(USER_NAME_KEY, name);
 
-    // Cambiar al tab de login
-    document.querySelectorAll('.login-tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.login-form').forEach(f => f.classList.add('hidden'));
-    const loginTab = document.getElementById('login-tab');
+    // Cambiar al tab de login automáticamente
+    const btnLoginTab = document.getElementById('btn-login-tab');
+    const btnRegisterTab = document.getElementById('btn-register-tab');
     const loginForm = document.getElementById('login-form');
-    if (loginTab) loginTab.classList.add('active');
-    if (loginForm) loginForm.classList.remove('hidden');
+    const registerForm = document.getElementById('register-form');
     const emailInput = document.getElementById('login-email');
+
+    if (btnLoginTab) btnLoginTab.classList.add('active');
+    if (btnRegisterTab) btnRegisterTab.classList.remove('active');
+    if (loginForm) loginForm.style.display = 'block';
+    if (registerForm) registerForm.style.display = 'none';
     if (emailInput) emailInput.value = email;
 
     showToast('Cuenta creada. Ahora inicia sesión para continuar', 'success');
@@ -234,13 +237,16 @@ async function doRegister(name, email, password) {
     localStorage.setItem(USER_KEY, email);
     localStorage.setItem(USER_NAME_KEY, name);
 
-    document.querySelectorAll('.login-tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.login-form').forEach(f => f.classList.add('hidden'));
-    const loginTab = document.getElementById('login-tab');
+    const btnLoginTab = document.getElementById('btn-login-tab');
+    const btnRegisterTab = document.getElementById('btn-register-tab');
     const loginForm = document.getElementById('login-form');
-    if (loginTab) loginTab.classList.add('active');
-    if (loginForm) loginForm.classList.remove('hidden');
+    const registerForm = document.getElementById('register-form');
     const emailInput = document.getElementById('login-email');
+
+    if (btnLoginTab) btnLoginTab.classList.add('active');
+    if (btnRegisterTab) btnRegisterTab.classList.remove('active');
+    if (loginForm) loginForm.style.display = 'block';
+    if (registerForm) registerForm.style.display = 'none';
     if (emailInput) emailInput.value = email;
 
     showToast('Cuenta creada (local). Ahora inicia sesión para continuar', 'success');
