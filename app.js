@@ -2682,28 +2682,48 @@ function deleteTransaction(id) {
 // TABS
 // =========================================
 function switchTab(tabName) {
-  if (debounceClick()) return;
-  if (currentTab === tabName) return;
+  console.log('[switchTab] Intentando cambiar a:', tabName);
 
-  // Close any open modals and dropdowns before switching
-  closeAllModals();
-  closeDropdowns();
+  if (debounceClick()) {
+    console.log('[switchTab] Bloqueado por debounceClick');
+    return;
+  }
+  if (currentTab === tabName) {
+    console.log('[switchTab] Ya está en:', tabName);
+    return;
+  }
+
+  try {
+    // Close any open modals and dropdowns before switching
+    closeAllModals();
+    closeDropdowns();
+  } catch (e) {
+    console.error('[switchTab] Error cerrando modals/dropdowns:', e);
+  }
 
   currentTab = tabName;
 
-  elements.tabBtns.forEach(btn => {
-    const isActive = btn.dataset.tab === tabName;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-selected', isActive);
-    btn.setAttribute('tabindex', isActive ? '0' : '-1');
-  });
+  try {
+    elements.tabBtns.forEach(btn => {
+      const isActive = btn.dataset.tab === tabName;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive);
+      btn.setAttribute('tabindex', isActive ? '0' : '-1');
+    });
+  } catch (e) {
+    console.error('[switchTab] Error actualizando tabBtns:', e);
+  }
 
-  elements.tabPanels.forEach(panel => {
-    const isActive = panel.id === `panel-${tabName}`;
-    panel.classList.toggle('active', isActive);
-    panel.hidden = !isActive;
-    panel.setAttribute('aria-hidden', !isActive);
-  });
+  try {
+    elements.tabPanels.forEach(panel => {
+      const isActive = panel.id === `panel-${tabName}`;
+      panel.classList.toggle('active', isActive);
+      panel.hidden = !isActive;
+      panel.setAttribute('aria-hidden', !isActive);
+    });
+  } catch (e) {
+    console.error('[switchTab] Error actualizando tabPanels:', e);
+  }
 
   // Load charts on first visit
   if (tabName === 'charts' && !chartJsLoaded && typeof Chart === 'undefined') {
@@ -2715,6 +2735,8 @@ function switchTab(tabName) {
       else if (tabName === 'calendar') renderCalendarHeatmap();
     }, 50);
   }
+
+  console.log('[switchTab] Cambiado exitosamente a:', tabName);
 }
 
 // =========================================
@@ -3336,12 +3358,20 @@ function setupEventListeners() {
 
   elements.expenseForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (debounceClick()) return;
+    console.log('[expense-form] Submit capturado');
 
+    if (debounceClick()) {
+      console.log('[expense-form] Bloqueado por debounceClick');
+      return;
+    }
+
+    console.log('[expense-form] Validando formulario...');
     if (!validateExpenseForm()) {
+      console.log('[expense-form] Validación falló');
       elements.expenseName.focus();
       return;
     }
+    console.log('[expense-form] Validación OK');
 
     const type = elements.expenseType.value;
     const name = elements.expenseName.value.trim();
@@ -3349,6 +3379,8 @@ function setupEventListeners() {
     const category = elements.expenseCategory.value;
     const date = elements.expenseDate.value;
     const recurring = elements.expenseRecurring.checked;
+
+    console.log('[expense-form] Datos:', { type, name, amount, category, date, recurring });
 
     // Optimistic UI
     elements.submitBtn.disabled = true;
@@ -3366,9 +3398,14 @@ function setupEventListeners() {
     };
 
     transactions.unshift(transaction);
+    console.log('[expense-form] Transacción agregada, total:', transactions.length);
+
     saveTransactions();
+    console.log('[expense-form] Guardado en localStorage');
     render();
+    console.log('[expense-form] Render llamado');
     renderGoals();
+    console.log('[expense-form] renderGoals llamado');
 
     // Reset form after short delay
     setTimeout(() => {
