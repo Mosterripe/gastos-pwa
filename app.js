@@ -271,9 +271,14 @@ function updateExchangeRateTicker() {
         if (current > prev) changeClass = 'rate-up';   // subió -> azul
         else if (current < prev) changeClass = 'rate-down'; // bajó -> rojo
       }
+      let arrow = '➖';
+      if (changeClass === 'rate-up') arrow = '↑';
+      else if (changeClass === 'rate-down') arrow = '↓';
+
       return {
         symbol: s,
         value: formatRate(current),
+        arrow,
         changeClass,
       };
     });
@@ -281,7 +286,7 @@ function updateExchangeRateTicker() {
   const html = items
     .map(
       (item) =>
-        `<span class="exchange-ticker__rate ${item.changeClass}"><span class="exchange-ticker__symbol">1 ${item.symbol}</span> = <span class="exchange-ticker__value">${item.value} COP</span></span>`
+        `<span class="exchange-ticker__rate ${item.changeClass}"><span class="exchange-ticker__arrow" aria-hidden="true">${item.arrow}</span><span class="exchange-ticker__symbol">1 ${item.symbol}</span> = <span class="exchange-ticker__value">${item.value} COP</span></span>`
     )
     .join('  |  ');
 
