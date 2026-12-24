@@ -3244,9 +3244,9 @@ function setupEventListeners() {
   });
 
   // Login form submit
-  const loginForm = document.getElementById('login-form');
-  if (loginForm) {
-    loginForm.addEventListener('submit', async (e) => {
+  const btnLoginSubmit = document.getElementById('btn-login-submit');
+  if (btnLoginSubmit) {
+    btnLoginSubmit.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const email = document.getElementById('login-email').value.trim();
@@ -3272,9 +3272,9 @@ function setupEventListeners() {
   }
 
   // Register form submit
-  const registerForm = document.getElementById('register-form');
-  if (registerForm) {
-    registerForm.addEventListener('submit', async (e) => {
+  const btnRegisterSubmit = document.getElementById('btn-register-submit');
+  if (btnRegisterSubmit) {
+    btnRegisterSubmit.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const name = document.getElementById('register-name').value.trim();
