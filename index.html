@@ -29,12 +29,12 @@
       </div>
 
       <div class="login-tabs">
-        <button class="login-tab-btn active" id="login-tab" data-login-tab="login">Iniciar sesión</button>
-        <button class="login-tab-btn" id="register-tab" data-login-tab="register">Crear cuenta</button>
+        <button class="login-tab-btn active" id="btn-login-tab">Iniciar sesión</button>
+        <button class="login-tab-btn" id="btn-register-tab">Crear cuenta</button>
       </div>
 
       <!-- Formulario de inicio de sesión -->
-      <form id="login-form" class="login-form active" novalidate>
+      <form id="login-form" class="login-form" novalidate>
         <div class="form-field">
           <label for="login-email" class="field-label">Correo electrónico</label>
           <input type="email" id="login-email" class="form-input" placeholder="correo@ejemplo.com" required autocomplete="email">
@@ -45,11 +45,11 @@
           <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
           <span class="field-error" aria-live="polite"></span>
         </div>
-        <button type="submit" class="btn btn--primary btn--full btn--lg">Iniciar sesión</button>
+        <button type="submit" class="btn btn--primary btn--full btn--lg" id="btn-login-submit">Iniciar sesión</button>
       </form>
 
       <!-- Formulario de registro -->
-      <form id="register-form" class="login-form hidden" novalidate>
+      <form id="register-form" class="login-form" style="display: none;" novalidate>
         <div class="form-field">
           <label for="register-name" class="field-label">Nombre completo</label>
           <input type="text" id="register-name" class="form-input" placeholder="Juan Pérez" required autocomplete="name">
@@ -65,7 +65,7 @@
           <input type="password" id="register-password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
           <span class="field-error" aria-live="polite"></span>
         </div>
-        <button type="submit" class="btn btn--primary btn--full btn--lg">Crear cuenta</button>
+        <button type="submit" class="btn btn--primary btn--full btn--lg" id="btn-register-submit">Crear cuenta</button>
       </form>
 
       <div class="login-footer">

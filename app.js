@@ -3235,29 +3235,34 @@ function setupEventListeners() {
     openModal('settings-modal');
   });
 
-  // Login / Register tabs
-  try {
-    document.querySelectorAll('.login-tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.querySelectorAll('.login-tab-btn').forEach(b => {
-          b.classList.remove('active');
-        });
-        btn.classList.add('active');
+  // Login / Register tabs - simple click handlers
+  const btnLoginTab = document.getElementById('btn-login-tab');
+  const btnRegisterTab = document.getElementById('btn-register-tab');
+  const loginForm = document.getElementById('login-form');
+  const registerForm = document.getElementById('register-form');
 
-        document.querySelectorAll('.login-form').forEach(f => f.classList.add('hidden'));
-        const tab = btn.dataset.loginTab;
-        const form = document.getElementById(`${tab}-form`);
-        if (form) form.classList.remove('hidden');
-      });
+  if (btnLoginTab && btnRegisterTab && loginForm && registerForm) {
+    btnLoginTab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      btnLoginTab.classList.add('active');
+      btnRegisterTab.classList.remove('active');
+      loginForm.style.display = 'block';
+      registerForm.style.display = 'none';
     });
-  } catch (e) {
-    console.error('Error setting up login tabs:', e);
+
+    btnRegisterTab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      btnRegisterTab.classList.add('active');
+      btnLoginTab.classList.remove('active');
+      registerForm.style.display = 'block';
+      loginForm.style.display = 'none';
+    });
   }
 
   // Login form submit
-  try {
-    document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+  const btnLoginSubmit = document.getElementById('btn-login-submit');
+  if (btnLoginSubmit) {
+    btnLoginSubmit.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const email = document.getElementById('login-email').value.trim();
@@ -3280,13 +3285,12 @@ function setupEventListeners() {
 
       await doLogin(email, password);
     });
-  } catch (e) {
-    console.error('Error setting up login form:', e);
   }
 
   // Register form submit
-  try {
-    document.getElementById('register-form')?.addEventListener('submit', async (e) => {
+  const btnRegisterSubmit = document.getElementById('btn-register-submit');
+  if (btnRegisterSubmit) {
+    btnRegisterSubmit.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const name = document.getElementById('register-name').value.trim();
@@ -3310,8 +3314,6 @@ function setupEventListeners() {
 
       await doRegister(name, email, password);
     });
-  } catch (e) {
-    console.error('Error setting up register form:', e);
   }
 
   // Expense form
