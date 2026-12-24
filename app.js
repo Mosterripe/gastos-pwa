@@ -3252,12 +3252,14 @@ function setupEventListeners() {
     });
   });
 
-  // Login form submit
+  // Login form submit - listener directo en botón
   const btnLoginSubmit = document.getElementById('btn-login-submit');
   if (btnLoginSubmit) {
+    console.log('[login] Botón Iniciar sesión encontrado, vinculando click');
     btnLoginSubmit.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
+      console.log('[login] Click en Iniciar sesión');
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
 
@@ -3278,17 +3280,23 @@ function setupEventListeners() {
 
       await doLogin(email, password);
     });
+  } else {
+    console.error('[login] Botón Iniciar sesión NO encontrado');
   }
 
-  // Register form submit
+  // Register form submit - listener directo en botón
   const btnRegisterSubmit = document.getElementById('btn-register-submit');
   if (btnRegisterSubmit) {
+    console.log('[register] Botón Crear cuenta encontrado, vinculando click');
     btnRegisterSubmit.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
+      console.log('[register] Click en Crear cuenta');
       const name = document.getElementById('register-name').value.trim();
       const email = document.getElementById('register-email').value.trim();
       const password = document.getElementById('register-password').value;
+
+      console.log('[register] Valores:', { name, email, password: password ? '***' : '' });
 
       if (!name) {
         showToast('Ingresa tu nombre completo', 'error');
@@ -3307,6 +3315,8 @@ function setupEventListeners() {
 
       await doRegister(name, email, password);
     });
+  } else {
+    console.error('[register] Botón Crear cuenta NO encontrado');
   }
 
   // Expense form
