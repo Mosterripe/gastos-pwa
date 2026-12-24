@@ -202,10 +202,11 @@ async function loadExchangeRates() {
         timestamp: Date.now()
       }));
 
-      // Save previous rates before updating
+      // Save previous rates before updating. Usamos las tasas actuales como línea base
+      // para que la comparación de colores funcione desde la próxima actualización.
       const prevRates = {};
       Object.keys(rates).forEach((k) => {
-        prevRates[k] = exchangeRates[k] || null;
+        prevRates[k] = rates[k];
       });
       localStorage.setItem(PREVIOUS_RATES_KEY, JSON.stringify(prevRates));
 
@@ -246,7 +247,7 @@ function updateExchangeRateTicker() {
   };
 
   // Symbols to show (COP base -> "1 foreign = X COP")
-  const symbols = ['USD', 'EUR', 'MXN', 'GBP', 'JPY', 'BRL', 'CLP', 'PEN', 'ARS', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'KRW', 'ZAR'];
+  const symbols = ['USD', 'EUR', 'MXN', 'GBP', 'JPY', 'BRL', 'CLP', 'PEN', 'ARS', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'KRW', 'ZAR', 'SEK', 'NOK', 'NZD'];
 
   const items = symbols
     .filter((s) => exchangeRates[s])
@@ -272,7 +273,11 @@ function updateExchangeRateTicker() {
     )
     .join('  |  ');
 
-  el.innerHTML = html || 'Tasas no disponibles';
+  // Actualizar ambos bloques de contenido para que el marqueo sea continuo y sin saltos
+  const tickers = document.querySelectorAll('.exchange-ticker__content');
+  tickers.forEach((el) => {
+    el.innerHTML = html || 'Tasas no disponibles';
+  });
 }
 
 // Initialize exchange rates on app start
