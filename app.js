@@ -131,6 +131,26 @@ const SESSION_KEY = 'gastos-pwa-session';
 const USER_KEY = 'gastos-pwa-user';
 const USER_NAME_KEY = 'gastos-pwa-user-name';
 
+function debounceClick() {
+  const now = Date.now();
+  if (now - lastClickTime < CLICK_DEBOUNCE_MS) return true;
+  lastClickTime = now;
+  return false;
+}
+
+function guardAsync(fn) {
+  return async (...args) => {
+    if (isProcessing) return;
+    if (debounceClick()) return;
+    isProcessing = true;
+    try {
+      await fn(...args);
+    } finally {
+      isProcessing = false;
+    }
+  };
+}
+
 function getRoute() {
   const hash = window.location.hash;
   return hash === '#login' || hash === '#/login' ? 'login' : 'app';
