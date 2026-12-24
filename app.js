@@ -3303,7 +3303,7 @@ function initElements() {
     loadingState: document.getElementById('loading-state'),
 
     // Tabs
-    tabBtns: document.querySelectorAll('.tab-btn'),
+    tabBtns: document.querySelectorAll('nav.tabs .tab-btn'),
     tabPanels: document.querySelectorAll('.tab-panel'),
     movementsBadge: document.getElementById('movements-badge'),
     goalsBadge: document.getElementById('goals-badge'),
