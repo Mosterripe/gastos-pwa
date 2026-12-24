@@ -2185,8 +2185,10 @@ function closeModal(modalId) {
   modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
 
   try { modal.close(); } catch { /* ignore */ }
-  // No llamar releaseFocusTrap() aquí para evitar efectos secundarios
-  // que puedan borrar los datos al cerrar modales
+
+  // Redibujar datos después de cerrar el modal para que no desaparezcan
+  render();
+  renderGoals();
 }
 
 function showConfirm(message, onConfirm, onCancel) {
@@ -3116,15 +3118,11 @@ function setupEventListeners() {
   });
 
   // Cerrar modales al hacer click en X o botón "Cerrar" (value="cancel")
-  // Dejar que el dialog se cierre nativamente (form method="dialog") y solo
-  // asegurar que los datos se redibujen después, igual que hace Configuración
   document.querySelectorAll('.modal__close, [value="cancel"]').forEach(btn => {
     btn.addEventListener('click', (e) => {
-      // Redibujar datos después de cerrar cualquier modal para que no desaparezcan
-      setTimeout(() => {
-        render();
-        renderGoals();
-      }, 0);
+      e.stopPropagation();
+      const modal = btn.closest('dialog');
+      if (modal) closeModal(modal.id);
     });
   });
 
