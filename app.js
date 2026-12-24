@@ -299,10 +299,13 @@ function updateExchangeRateTicker() {
     )
     .join(' <span class="exchange-ticker__sep">|</span> ');
 
+  // Un solo contenedor que envuelve a todas las divisas (no uno por cada moneda)
+  const wrappedHtml = `<div class="exchange-ticker__container">${html}</div>`;
+
   // Actualizar ambos bloques de contenido para que el marqueo sea continuo y sin saltos
   const tickers = document.querySelectorAll('.exchange-ticker__content');
   tickers.forEach((el) => {
-    el.innerHTML = html || 'Tasas no disponibles';
+    el.innerHTML = wrappedHtml || 'Tasas no disponibles';
   });
 }
 
@@ -2570,8 +2573,6 @@ function initPullToRefresh() {
         renderGoals();
         pullEl.style.transform = 'translateY(-60px)';
         setTimeout(() => pullEl.hidden = true, 300);
-        showToast('Datos actualizados', 'success');
-        hapticFeedback('success');
       }, 500);
     } else {
       pullEl.style.transform = 'translateY(-60px)';
