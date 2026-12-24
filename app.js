@@ -544,13 +544,6 @@ function announceAssertive(message) {
   }
 }
 
-function announceTransactionAdded(type, name, amount) {
-  const formatted = formatCurrency(amount);
-  const msg = type === 'income'
-    ? `Ingreso agregado: ${name}, ${formatted}`
-    : `Gasto agregado: ${name}, ${formatted}`;
-  announcePolite(msg);
-}
 
 function announceBalanceChange(balance) {
   const formatted = formatCurrency(balance);
@@ -3436,7 +3429,6 @@ function setupEventListeners() {
       elements.submitBtn.disabled = false;
       elements.submitBtn.classList.remove('btn--loading');
       elements.expenseName.focus();
-      announceTransactionAdded(type, name, amount);
       hapticFeedback('success');
     }, 300);
   });
