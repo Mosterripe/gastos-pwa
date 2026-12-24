@@ -1586,8 +1586,14 @@ a:hover { text-decoration: underline; }
   body { background: white; color: black; }
 }
 
-/* Exchange rates ticker - estilo bursátil */
+/* Exchange rates ticker - estilo bursátil, ancho completo */
 .exchange-ticker {
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+  width: 100vw;
   background: #0f172a;
   color: #e2e8f0;
   overflow: hidden;
@@ -1601,7 +1607,7 @@ a:hover { text-decoration: underline; }
 .exchange-ticker__track {
   display: flex;
   width: max-content;
-  animation: exchange-ticker-scroll 16s linear infinite;
+  animation: exchange-ticker-scroll 14s linear infinite;
 }
 
 .exchange-ticker__content {
@@ -1642,8 +1648,8 @@ a:hover { text-decoration: underline; }
 }
 
 @keyframes exchange-ticker-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
 }
 
 .exchange-ticker__rate.rate-up .exchange-ticker__arrow,

@@ -63,6 +63,18 @@
   </div>
 
   <header class="header" role="banner">
+    <!-- Exchange rates ticker -->
+    <div class="exchange-ticker" role="region" aria-label="Tipos de cambio" aria-live="polite">
+      <div class="exchange-ticker__track">
+        <div class="exchange-ticker__content" id="exchange-rates-marquee">
+          Cargando tasas de cambio…
+        </div>
+        <div class="exchange-ticker__content" aria-hidden="true">
+          Cargando tasas de cambio…
+        </div>
+      </div>
+    </div>
+
     <div class="header__main">
       <div>
         <h1 class="header__title">Gastos &amp; Ingresos</h1>
@@ -91,18 +103,6 @@
               <span class="dropdown__icon" aria-hidden="true">⚙️</span> Configuración
             </button>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Exchange rates ticker -->
-    <div class="exchange-ticker" role="region" aria-label="Tipos de cambio" aria-live="polite">
-      <div class="exchange-ticker__track">
-        <div class="exchange-ticker__content" id="exchange-rates-marquee">
-          Cargando tasas de cambio…
-        </div>
-        <div class="exchange-ticker__content" aria-hidden="true">
-          Cargando tasas de cambio…
         </div>
       </div>
     </div>
