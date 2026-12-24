@@ -32,6 +32,7 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 
 /* ========================================= */
@@ -981,7 +982,13 @@ a:hover { text-decoration: underline; }
 #theme-toggle svg { transition: transform var(--duration-fast) var(--ease-spring), opacity var(--duration-fast); }
 
 /* --- Main Content --- */
-.main { flex: 1; padding: var(--space-4); max-width: 100%; }
+.main {
+  flex: 1;
+  padding: var(--space-4);
+  max-width: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
 .tab-panel {
   display: none;
