@@ -141,6 +141,7 @@ function setRoute(route) {
     window.location.hash = 'login';
   } else {
     window.location.hash = '';
+    history.replaceState({}, document.title, window.location.pathname);
   }
 }
 
@@ -3240,63 +3241,83 @@ function setupEventListeners() {
   });
 
   // Login / Register tabs
-  document.querySelectorAll('.login-tab-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.querySelectorAll('.login-tab-btn').forEach(b => {
-        b.classList.remove('active');
-      });
-      btn.classList.add('active');
+  try {
+    document.querySelectorAll('.login-tab-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.login-tab-btn').forEach(b => {
+          b.classList.remove('active');
+        });
+        btn.classList.add('active');
 
-      document.querySelectorAll('.login-form').forEach(f => f.classList.add('hidden'));
-      const tab = btn.dataset.loginTab;
-      document.getElementById(`${tab}-form`)?.classList.remove('hidden');
+        document.querySelectorAll('.login-form').forEach(f => f.classList.add('hidden'));
+        const tab = btn.dataset.loginTab;
+        const form = document.getElementById(`${tab}-form`);
+        if (form) form.classList.remove('hidden');
+      });
     });
-  });
+  } catch (e) {
+    console.error('Error setting up login tabs:', e);
+  }
 
   // Login form submit
-  document.getElementById('login-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-password').value;
+  try {
+    document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
 
-    const emailCheck = validateEmail(email);
-    if (!emailCheck.valid) {
-      showToast(emailCheck.message, 'error');
-      return;
-    }
-    if (!password) {
-      showToast('Ingresa tu contraseña', 'error');
-      return;
-    }
+      if (!email) {
+        showToast('Ingresa tu correo electrónico', 'error');
+        return;
+      }
 
-    await doLogin(email, password);
-  });
+      const emailCheck = validateEmail(email);
+      if (!emailCheck.valid) {
+        showToast(emailCheck.message, 'error');
+        return;
+      }
+      if (!password) {
+        showToast('Ingresa tu contraseña', 'error');
+        return;
+      }
+
+      await doLogin(email, password);
+    });
+  } catch (e) {
+    console.error('Error setting up login form:', e);
+  }
 
   // Register form submit
-  document.getElementById('register-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('register-name').value.trim();
-    const email = document.getElementById('register-email').value.trim();
-    const password = document.getElementById('register-password').value;
+  try {
+    document.getElementById('register-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const name = document.getElementById('register-name').value.trim();
+      const email = document.getElementById('register-email').value.trim();
+      const password = document.getElementById('register-password').value;
 
-    if (!name) {
-      showToast('Ingresa tu nombre completo', 'error');
-      return;
-    }
+      if (!name) {
+        showToast('Ingresa tu nombre completo', 'error');
+        return;
+      }
 
-    const emailCheck = validateEmail(email);
-    if (!emailCheck.valid) {
-      showToast(emailCheck.message, 'error');
-      return;
-    }
-    if (!password) {
-      showToast('Ingresa tu contraseña', 'error');
-      return;
-    }
+      const emailCheck = validateEmail(email);
+      if (!emailCheck.valid) {
+        showToast(emailCheck.message, 'error');
+        return;
+      }
+      if (!password) {
+        showToast('Ingresa tu contraseña', 'error');
+        return;
+      }
 
-    await doRegister(name, email, password);
-  });
+      await doRegister(name, email, password);
+    });
+  } catch (e) {
+    console.error('Error setting up register form:', e);
+  }
 
   // Expense form
   elements.expenseType.addEventListener('change', updateCategoryOptions);

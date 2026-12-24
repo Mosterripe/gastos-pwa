@@ -786,10 +786,13 @@
 
   <script>
     // Verificar sesión inmediatamente para evitar parpadeo
+    const loginScreen = document.getElementById('login-screen');
     if (localStorage.getItem('gastos-pwa-session') !== 'true') {
       document.body.classList.add('no-session');
+      if (loginScreen) loginScreen.style.display = 'flex';
     } else {
       document.body.classList.remove('no-session');
+      if (loginScreen) loginScreen.style.display = 'none';
     }
   </script>
   <script src="app.js"></script>
