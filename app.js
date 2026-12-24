@@ -3503,17 +3503,42 @@ function setupEventListeners() {
 
   elements.resetAllDataBtn.addEventListener('click', () => {
     showConfirm('¿Restablecer TODOS los datos (movimientos, metas, configuración)?', async () => {
-      localStorage.clear();
+      // Guardar sesión para no cerrarla
+      const session = localStorage.getItem(SESSION_KEY);
+      const user = localStorage.getItem(USER_KEY);
+      const userName = localStorage.getItem(USER_NAME_KEY);
+
+      // Borrar solo datos de la app, no la sesión
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(GOALS_KEY);
+      localStorage.removeItem(SETTINGS_KEY);
+
+      // Borrar datos de Supabase
       await resetSupabaseData();
-      location.reload();
+
+      // Restaurar sesión
+      if (session) localStorage.setItem(SESSION_KEY, session);
+      if (user) localStorage.setItem(USER_KEY, user);
+      if (userName) localStorage.setItem(USER_NAME_KEY, userName);
+
+      // Redibujar con datos vacíos pero sesión activa
+      transactions = [];
+      goals = [];
+      render();
+      renderGoals();
+      showToast('Datos restablecidos', 'success');
     });
   });
 
-  elements.logoutBtn?.addEventListener('click', () => {
-    showConfirm('¿Cerrar sesión? Se perderá el acceso a tus datos hasta que vuelvas a iniciar sesión.', () => {
-      logout();
+  const logoutBtn = document.getElementById('logout-btn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showConfirm('¿Cerrar sesión? Se perderá el acceso a tus datos hasta que vuelvas a iniciar sesión.', () => {
+        logout();
+      });
     });
-  });
+  }
 
   // Manejar cambios en la URL (navegar a /login o volver a la app)
   window.addEventListener('hashchange', () => {
