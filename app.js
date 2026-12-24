@@ -73,21 +73,19 @@ let currentTrendCategory = '';
 
 // Currency exchange rates. Rates are expressed as "how many COP does 1 unit of
 // foreign currency buy". Fallback values are approximate references.
-const EUR_TO_COP = 4300; // COP por 1 EUR (referencia, Frankfurter no expone COP)
-
 const FALLBACK_RATES = {
   COP: 1,
   USD: 4000,
-  EUR: EUR_TO_COP,
+  EUR: 3700,
   MXN: 220
 };
 
 // Exchange rate state
 let exchangeRates = { ...FALLBACK_RATES };
 let exchangeRatesPromise = null;
-const EXCHANGE_RATE_CACHE_KEY = 'gastos-pwa-exchange-rates';
+const EXCHANGE_RATE_CACHE_KEY = 'gastos-pwa-exchange-rates-v2';
 const EXCHANGE_RATE_CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
-const PREVIOUS_RATES_KEY = 'gastos-pwa-previous-rates';
+const PREVIOUS_RATES_KEY = 'gastos-pwa-previous-rates-v2';
 
 // Undo state for deleted transactions
 let undoneTransaction = null;
@@ -163,7 +161,7 @@ function convertCurrency(amount, fromCurrency = 'COP', toCurrency = settings.cur
   return amount * (toRate / fromRate);
 }
 
-// Frankfurter API Exchange Rates
+// Exchange rates via open.er-api.com (incluye COP y 166 monedas, sin API key)
 async function loadExchangeRates() {
   // Return cached promise if already loading
   if (exchangeRatesPromise) return exchangeRatesPromise;
@@ -192,16 +190,21 @@ async function loadExchangeRates() {
 
   exchangeRatesPromise = (async () => {
     try {
-      // Frankfurter no expone COP. Usamos EUR como base para las otras monedas
-      // y EUR_TO_COP como referencia para expresar todo en COP.
-      const response = await fetch('https://api.frankfurter.app/latest?base=EUR&symbols=USD,MXN,GBP,JPY,BRL,CLP,PEN,ARS,CAD,AUD,CHF,CNY,INR,KRW,ZAR,SEK,NOK,NZD');
+      // open.er-api.com expone COP y 166 monedas con base EUR, sin API key.
+      const response = await fetch('https://open.er-api.com/v6/latest/EUR');
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
+      if (data.result !== 'success') throw new Error('API returned non-success');
+
+      const ratesFromApi = data.rates; // cuántas unidades de cada moneda por 1 EUR
+      const copPerEur = ratesFromApi.COP; // cuántos COP por 1 EUR
+
       // rates[s] = cuántos COP vale 1 unidad de la moneda s
       const rates = { COP: 1 };
-      Object.entries(data.rates).forEach(([s, v]) => {
-        rates[s] = EUR_TO_COP / v;
+      Object.entries(ratesFromApi).forEach(([s, v]) => {
+        if (s === 'COP') return;
+        rates[s] = copPerEur / v;
       });
 
       // Cache in localStorage
@@ -226,10 +229,10 @@ async function loadExchangeRates() {
       });
 
       exchangeRates = { ...FALLBACK_RATES, ...annotatedRates };
-      console.log('Exchange rates updated from Frankfurter:', exchangeRates);
+      console.log('Exchange rates updated from open.er-api.com:', exchangeRates);
       updateExchangeRateTicker();
     } catch (e) {
-      console.warn('Failed to load exchange rates from Frankfurter, using fallback:', e);
+      console.warn('Failed to load exchange rates, using fallback:', e);
       exchangeRates = { ...FALLBACK_RATES };
       updateExchangeRateTicker();
     } finally {
