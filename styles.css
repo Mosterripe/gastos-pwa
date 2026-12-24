@@ -682,7 +682,6 @@ a:hover { text-decoration: underline; }
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.4);
-  z-index: var(--z-modal-backdrop);
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--duration-normal), visibility var(--duration-normal);
@@ -717,6 +716,8 @@ a:hover { text-decoration: underline; }
 .modal--open { opacity: 1; visibility: visible; }
 
 .modal__content {
+  position: relative;
+  z-index: 1;
   width: 90%;
   max-width: 480px;
   max-height: 85vh;
