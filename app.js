@@ -194,7 +194,8 @@ async function doLogin(email, password) {
       showToast('Correo o contraseña incorrectos', 'error');
     }
   } catch (e) {
-    console.warn('Login falló, usando respaldo local:', e);
+    console.warn('Login falló:', e);
+    // Si Supabase no está disponible, verificar respaldo local
     const savedEmail = localStorage.getItem(USER_KEY);
     if (savedEmail === email) {
       localStorage.setItem(SESSION_KEY, 'true');

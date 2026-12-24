@@ -1762,6 +1762,7 @@ body.no-animations *::after {
   inset: 0;
   background: rgba(15, 23, 42, 0.5);
   backdrop-filter: blur(4px);
+  pointer-events: none;
 }
 
 .login-card {
@@ -1779,6 +1780,7 @@ body.no-animations *::after {
   gap: var(--space-5);
   max-height: 90vh;
   overflow-y: auto;
+  pointer-events: auto;
 }
 
 .login-header {
