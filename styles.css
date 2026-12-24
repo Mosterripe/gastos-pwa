@@ -1650,10 +1650,14 @@ body.no-animations *::after {
   display: flex;
   gap: var(--space-4);
   align-items: center;
-  background: rgba(30, 41, 59, 0.4);
+  background: rgba(0, 0, 0, 0.2);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+[data-theme="light"] .exchange-ticker__container {
+  background: rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .exchange-ticker__symbol {
