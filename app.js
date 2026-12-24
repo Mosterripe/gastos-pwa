@@ -2873,7 +2873,7 @@ function setupEventListeners() {
     setTimeout(() => {
       elements.expenseForm.reset();
       elements.expenseDate.valueAsDate = new Date();
-      elements.expenseType.value = 'expense';
+      elements.expenseType.value = 'income';
       updateCategoryOptions();
       elements.submitBtn.disabled = false;
       elements.submitBtn.classList.remove('btn--loading');

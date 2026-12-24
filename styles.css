@@ -1605,7 +1605,7 @@ a:hover { text-decoration: underline; }
 
 .exchange-ticker__track {
   display: flex;
-  min-width: 200vw;
+  width: max-content;
   animation: exchange-ticker-scroll 50s linear infinite;
 }
 
