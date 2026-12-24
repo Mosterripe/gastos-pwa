@@ -22,7 +22,6 @@
 <body>
   <!-- Pantalla de inicio de sesión (se muestra solo si no hay sesión iniciada) -->
   <div id="login-screen" class="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <div class="login-backdrop"></div>
     <div class="login-card">
       <div class="login-header">
         <h2 id="login-title">Bienvenido a Gastos &amp; Ingresos</h2>
@@ -784,17 +783,6 @@
     <p><span id="version-info">v1.0</span> · Funciona online y offline · Datos guardados localmente y en la nube</p>
   </footer>
 
-  <script>
-    // Verificar sesión inmediatamente para evitar parpadeo
-    const loginScreen = document.getElementById('login-screen');
-    if (localStorage.getItem('gastos-pwa-session') !== 'true') {
-      document.body.classList.add('no-session');
-      if (loginScreen) loginScreen.style.display = 'flex';
-    } else {
-      document.body.classList.remove('no-session');
-      if (loginScreen) loginScreen.style.display = 'none';
-    }
-  </script>
   <script src="app.js"></script>
   <!-- CDN para exportar a PDF (jsPDF) y Excel (SheetJS) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>

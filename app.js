@@ -152,7 +152,10 @@ function checkSession() {
   if (saved === 'true') {
     isLoggedIn = true;
     document.body.classList.remove('no-session');
-    loginScreen?.classList.add('hidden');
+    if (loginScreen) {
+      loginScreen.style.display = 'none';
+      loginScreen.classList.add('hidden');
+    }
     // Si está logueado y está en /login, ir a la app
     if (getRoute() === 'login') {
       setRoute('app');
@@ -160,7 +163,10 @@ function checkSession() {
   } else {
     isLoggedIn = false;
     document.body.classList.add('no-session');
-    loginScreen?.classList.remove('hidden');
+    if (loginScreen) {
+      loginScreen.style.display = 'flex';
+      loginScreen.classList.remove('hidden');
+    }
     // Si no está logueado, forzar ruta /login
     if (getRoute() !== 'login') {
       setRoute('login');

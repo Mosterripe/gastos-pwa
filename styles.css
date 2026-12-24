@@ -1752,10 +1752,6 @@ body.no-animations *::after {
   padding: var(--space-4);
 }
 
-.login-screen.hidden {
-  display: none !important;
-}
-
 .login-card {
   position: relative;
   background: var(--color-bg-elevated);
