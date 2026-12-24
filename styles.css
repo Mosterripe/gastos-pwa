@@ -1956,27 +1956,10 @@ body.no-animations *::after {
   align-items: center;
 }
 
-.emoji-picker-wrapper {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .emoji-input {
   text-align: center;
   font-size: var(--text-base);
   width: 50px;
   padding: 0 var(--space-2);
   height: var(--input-height);
-}
-
-.emoji-picker-btn {
-  width: var(--input-height);
-  height: var(--input-height);
-  padding: 0;
-  font-size: var(--text-base);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
 }
