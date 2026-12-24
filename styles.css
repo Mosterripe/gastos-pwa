@@ -1605,8 +1605,8 @@ a:hover { text-decoration: underline; }
 
 .exchange-ticker__track {
   display: flex;
-  width: max-content;
-  animation: exchange-ticker-scroll 28s linear infinite;
+  min-width: 200vw;
+  animation: exchange-ticker-scroll 50s linear infinite;
 }
 
 .exchange-ticker__content {
@@ -1667,7 +1667,7 @@ a:hover { text-decoration: underline; }
 
 @keyframes exchange-ticker-scroll {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-100%); }
+  100% { transform: translateX(-50%); }
 }
 
 .exchange-ticker__item.rate-up .exchange-ticker__arrow,
