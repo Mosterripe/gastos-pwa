@@ -103,7 +103,7 @@ const CLICK_DEBOUNCE_MS = 300;
 // =========================================
 // VALIDACIÓN DE CORREO
 // =========================================
-const ALLOWED_DOMAINS = ['gmail.com', 'outlook.com', 'hotmail.com'];
+const ALLOWED_DOMAINS = ['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com'];
 
 function validateEmail(email) {
   if (!email || !email.includes('@')) {
@@ -117,7 +117,7 @@ function validateEmail(email) {
 
   const domain = parts[1].toLowerCase();
   if (!ALLOWED_DOMAINS.includes(domain)) {
-    return { valid: false, message: 'Solo se permiten correos de Gmail, Outlook y Hotmail' };
+    return { valid: false, message: 'Solo se permiten correos de Gmail, Outlook, Hotmail y Yahoo' };
   }
 
   return { valid: true, message: '' };
