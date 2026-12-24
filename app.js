@@ -2657,6 +2657,9 @@ function closeAllModals() {
     } catch { /* ignore */ }
     releaseFocusTrap();
   });
+  // Redibujar los datos después de cerrar modales para que no desaparezcan
+  render();
+  renderGoals();
 }
 
 function closeDropdowns() {
