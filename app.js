@@ -2135,9 +2135,9 @@ function releaseFocusTrap() {
     focusTrapElement = null;
     focusTrapHandler = null;
   }
-  try {
-    lastFocusedElement?.focus();
-  } catch { /* ignore */ }
+  // No enfocar ningún elemento al cerrar el modal para evitar efectos
+  // secundarios que puedan borrar datos o cambiar el estado de la app
+  lastFocusedElement = null;
 }
 
 function openModal(modalId) {
