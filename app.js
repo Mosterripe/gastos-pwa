@@ -3221,29 +3221,21 @@ function setupEventListeners() {
     openModal('settings-modal');
   });
 
-  // Login / Register tabs - simple click handlers
-  const btnLoginTab = document.getElementById('btn-login-tab');
-  const btnRegisterTab = document.getElementById('btn-register-tab');
-  const loginForm = document.getElementById('login-form');
-  const registerForm = document.getElementById('register-form');
-
-  if (btnLoginTab && btnRegisterTab && loginForm && registerForm) {
-    btnLoginTab.addEventListener('click', (e) => {
+  // Login / Register tabs
+  document.querySelectorAll('.login-tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      btnLoginTab.classList.add('active');
-      btnRegisterTab.classList.remove('active');
-      loginForm.style.display = 'block';
-      registerForm.style.display = 'none';
-    });
+      document.querySelectorAll('.login-tab-btn').forEach(b => {
+        b.classList.remove('active');
+      });
+      btn.classList.add('active');
 
-    btnRegisterTab.addEventListener('click', (e) => {
-      e.stopPropagation();
-      btnRegisterTab.classList.add('active');
-      btnLoginTab.classList.remove('active');
-      registerForm.style.display = 'block';
-      loginForm.style.display = 'none';
+      document.querySelectorAll('.login-form').forEach(f => f.style.display = 'none');
+      const tab = btn.dataset.loginTab;
+      const form = document.getElementById(`${tab}-form`);
+      if (form) form.style.display = 'block';
     });
-  }
+  });
 
   // Login form submit
   const loginForm = document.getElementById('login-form');
