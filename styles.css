@@ -1602,12 +1602,13 @@ a:hover { text-decoration: underline; }
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
   border-bottom: 1px solid var(--color-border);
+  z-index: var(--z-sticky);
 }
 
 .exchange-ticker__track {
   display: flex;
   width: max-content;
-  animation: exchange-ticker-scroll 14s linear infinite;
+  animation: exchange-ticker-scroll 10s linear infinite;
 }
 
 .exchange-ticker__content {
@@ -1618,7 +1619,7 @@ a:hover { text-decoration: underline; }
   will-change: transform;
 }
 
-.exchange-ticker__rate {
+.exchange-ticker__item {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -1637,7 +1638,7 @@ a:hover { text-decoration: underline; }
 .exchange-ticker__arrow {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-bold);
-  width: 14px;
+  width: 16px;
   text-align: center;
 }
 
@@ -1647,19 +1648,37 @@ a:hover { text-decoration: underline; }
   font-size: var(--text-xs);
 }
 
+.exchange-ticker__change {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.exchange-ticker__sep {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-bold);
+  padding: 0 var(--space-1);
+}
+
 @keyframes exchange-ticker-scroll {
   0% { transform: translateX(-50%); }
   100% { transform: translateX(0); }
 }
 
-.exchange-ticker__rate.rate-up .exchange-ticker__arrow,
-.exchange-ticker__rate.rate-up .exchange-ticker__value {
+.exchange-ticker__item.rate-up .exchange-ticker__arrow,
+.exchange-ticker__item.rate-up .exchange-ticker__change {
   color: var(--color-success); /* subió -> verde */
 }
 
-.exchange-ticker__rate.rate-down .exchange-ticker__arrow,
-.exchange-ticker__rate.rate-down .exchange-ticker__value {
+.exchange-ticker__item.rate-down .exchange-ticker__arrow,
+.exchange-ticker__item.rate-down .exchange-ticker__change {
   color: var(--color-danger); /* bajó -> rojo */
+}
+
+.exchange-ticker__item.rate-up .exchange-ticker__value,
+.exchange-ticker__item.rate-down .exchange-ticker__value {
+  color: var(--color-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

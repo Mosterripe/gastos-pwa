@@ -267,18 +267,27 @@ function updateExchangeRateTicker() {
       const current = exchangeRates[s];
       const prev = exchangeRates[s + '_prev'] ?? null;
       let changeClass = '';
-      if (prev !== null) {
-        if (current > prev) changeClass = 'rate-up';   // subió -> azul
-        else if (current < prev) changeClass = 'rate-down'; // bajó -> rojo
+      let arrow = '';
+      let changePct = '';
+
+      if (prev !== null && prev > 0) {
+        const pct = ((current - prev) / prev) * 100;
+        const absPct = Math.abs(pct).toFixed(2);
+        changePct = pct >= 0 ? `+${absPct}%` : `-${absPct}%`;
+        if (pct > 0) {
+          changeClass = 'rate-up';
+          arrow = '▲';
+        } else if (pct < 0) {
+          changeClass = 'rate-down';
+          arrow = '▼';
+        }
       }
-      let arrow = '➖';
-      if (changeClass === 'rate-up') arrow = '↑';
-      else if (changeClass === 'rate-down') arrow = '↓';
 
       return {
-        symbol: s,
+        symbol: `${s}/COP`,
         value: formatRate(current),
         arrow,
+        changePct,
         changeClass,
       };
     });
@@ -286,9 +295,9 @@ function updateExchangeRateTicker() {
   const html = items
     .map(
       (item) =>
-        `<span class="exchange-ticker__rate ${item.changeClass}"><span class="exchange-ticker__arrow" aria-hidden="true">${item.arrow}</span><span class="exchange-ticker__symbol">1 ${item.symbol}</span> = <span class="exchange-ticker__value">${item.value} COP</span></span>`
+        `<span class="exchange-ticker__item ${item.changeClass}"><span class="exchange-ticker__symbol">${item.symbol}</span> <span class="exchange-ticker__value">${item.value}</span> <span class="exchange-ticker__arrow">${item.arrow}</span> <span class="exchange-ticker__change">${item.changePct}</span></span>`
     )
-    .join('  |  ');
+    .join(' <span class="exchange-ticker__sep">|</span> ');
 
   // Actualizar ambos bloques de contenido para que el marqueo sea continuo y sin saltos
   const tickers = document.querySelectorAll('.exchange-ticker__content');
