@@ -189,8 +189,8 @@ async function loadExchangeRates() {
 
   exchangeRatesPromise = (async () => {
     try {
-      // Frankfurter API via Vercel proxy (avoids CORS issues from the browser)
-      const response = await fetch('/api/exchange-rates');
+      // Frankfurter API directly (CORS may fail, we have fallback)
+      const response = await fetch('https://api.frankfurter.app/v1/latest?base=COP&symbols=USD,EUR,MXN,GBP,JPY,BRL,CLP,PEN,ARS,CAD,AUD,CHF,CNY,INR,KRW,ZAR');
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
@@ -405,16 +405,26 @@ function prefersReducedMotion() {
 async function loadData() {
   const deviceId = getDeviceId();
   try {
-    // Try Supabase via serverless proxy (no keys exposed in frontend)
+    // Try Supabase directly (anon key is safe for frontend - uses RLS)
+    const SUPABASE_URL = 'https://lqvbthbftbfuenqznfrg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO';
+    const supabaseHeaders = {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    };
+
     const [tx, gl, st] = await Promise.all([
       fetch(
-        `/api/supabase/transactions?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`
+        `${SUPABASE_URL}/rest/v1/transactions?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`,
+        { headers: supabaseHeaders }
       ).then((r) => r.json()),
       fetch(
-        `/api/supabase/goals?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`
+        `${SUPABASE_URL}/rest/v1/goals?device_id=eq.${encodeURIComponent(deviceId)}&order=created_at.desc`,
+        { headers: supabaseHeaders }
       ).then((r) => r.json()),
       fetch(
-        `/api/supabase/settings?device_id=eq.${encodeURIComponent(deviceId)}`
+        `${SUPABASE_URL}/rest/v1/settings?device_id=eq.${encodeURIComponent(deviceId)}`,
+        { headers: supabaseHeaders }
       ).then((r) => r.json()),
     ]);
 
@@ -489,9 +499,12 @@ function saveSettings() {
 // CLOUD SYNC (Supabase) - fire and forget
 // =========================================
 async function supabaseFetch(path, options = {}) {
-  // Via proxy serverless (claves configuradas en Vercel env vars, no en el frontend)
-  const url = `/api/supabase/${path}`;
+  const SUPABASE_URL = 'https://lqvbthbftbfuenqznfrg.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_KGkNWfvVdinwpA_LiiwkPw_OByNbBxO';
+  const url = `${SUPABASE_URL}/rest/v1/${path}`;
   const headers = {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
     'Content-Type': 'application/json',
     ...options.headers,
   };
