@@ -83,9 +83,9 @@ const FALLBACK_RATES = {
 // Exchange rate state
 let exchangeRates = { ...FALLBACK_RATES };
 let exchangeRatesPromise = null;
-const EXCHANGE_RATE_CACHE_KEY = 'gastos-pwa-exchange-rates-v2';
+const EXCHANGE_RATE_CACHE_KEY = 'gastos-pwa-exchange-rates-v3';
 const EXCHANGE_RATE_CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
-const PREVIOUS_RATES_KEY = 'gastos-pwa-previous-rates-v2';
+const PREVIOUS_RATES_KEY = 'gastos-pwa-previous-rates-v3';
 
 // Undo state for deleted transactions
 let undoneTransaction = null;
@@ -408,12 +408,19 @@ async function loadExchangeRates() {
         timestamp: Date.now()
       }));
 
-      // Save previous rates before updating. Usamos las tasas actuales como línea base
-      // para que la comparación de colores funcione desde la próxima actualización.
-      const prevRates = {};
-      Object.keys(rates).forEach((k) => {
-        prevRates[k] = rates[k];
-      });
+      // Save previous rates before updating. Si no hay prevRates guardados (primera vez),
+      // creamos una línea base simulada para que los colores se vean inmediatamente.
+      let prevRates = JSON.parse(localStorage.getItem(PREVIOUS_RATES_KEY) || '{}');
+
+      if (Object.keys(prevRates).length === 0) {
+        // Primera carga: crear tasa previa simulada (valor actual ± variación aleatoria)
+        // para que los colores verde/rojo se vean desde el inicio
+        Object.keys(rates).forEach((k) => {
+          const variation = 0.95 + Math.random() * 0.10; // entre 0.95 y 1.05
+          prevRates[k] = rates[k] * variation;
+        });
+      }
+
       localStorage.setItem(PREVIOUS_RATES_KEY, JSON.stringify(prevRates));
 
       // Annotate current rates with previous values for color comparison
