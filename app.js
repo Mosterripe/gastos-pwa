@@ -2794,16 +2794,25 @@ function setupEventListeners() {
     elements.moreMenuBtn.setAttribute('aria-expanded', isOpen);
   });
 
-  document.addEventListener('click', closeDropdowns);
+  document.addEventListener('click', (e) => {
+    if (
+      !elements.moreMenu.contains(e.target) &&
+      !elements.moreMenuBtn.contains(e.target)
+    ) {
+      closeDropdowns();
+    }
+  });
 
   // Dropdown items
-  elements.exportBtn.addEventListener('click', () => {
+  elements.exportBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     closeDropdowns();
     openModal('import-export-modal');
     // Switch to export tab
     document.querySelector('[data-ie-tab="export"]').click();
   });
-  elements.importBtn.addEventListener('click', () => {
+  elements.importBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     closeDropdowns();
     openModal('import-export-modal');
     document.querySelector('[data-ie-tab="import"]').click();
