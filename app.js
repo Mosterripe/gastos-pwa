@@ -2646,6 +2646,7 @@ function closeAllModals() {
 function closeDropdowns() {
   document.querySelectorAll('.dropdown__menu--open').forEach(menu => {
     menu.classList.remove('dropdown__menu--open');
+    menu.hidden = true;
   });
   document.querySelectorAll('[aria-expanded="true"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
@@ -2789,6 +2790,7 @@ function setupEventListeners() {
     e.stopPropagation();
     const menu = elements.moreMenu;
     const isOpen = menu.classList.toggle('dropdown__menu--open');
+    menu.hidden = !isOpen;
     elements.moreMenuBtn.setAttribute('aria-expanded', isOpen);
   });
 
