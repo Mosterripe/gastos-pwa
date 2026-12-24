@@ -2187,9 +2187,6 @@ function closeModal(modalId) {
   setTimeout(() => {
     modal.close();
     releaseFocusTrap();
-    // Redibujar datos después de cerrar el modal para que no desaparezcan
-    render();
-    renderGoals();
   }, 200);
 }
 
