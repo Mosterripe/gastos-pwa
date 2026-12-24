@@ -164,11 +164,15 @@ function navigateToApp() {
 }
 
 async function doLogin(email, password) {
+  console.log('[login] Iniciando sesión:', email);
+
   try {
     // Buscar usuario en Supabase (base de datos)
     const response = await supabaseFetch(
       `users?email=eq.${encodeURIComponent(email)}&password=eq.${encodeURIComponent(password)}`
     );
+
+    console.log('[login] Respuesta Supabase:', response);
 
     if (response && response.length > 0) {
       const user = response[0];
@@ -182,17 +186,21 @@ async function doLogin(email, password) {
       showToast('Correo o contraseña incorrectos', 'error');
     }
   } catch (e) {
-    console.error('Error iniciando sesión en Supabase:', e);
-    showToast('Error al iniciar sesión. Intenta de nuevo.', 'error');
+    console.error('[login] Error:', e);
+    showToast('Error al iniciar sesión: ' + e.message, 'error');
   }
 }
 
 async function doRegister(name, email, password) {
+  console.log('[register] Iniciando registro:', { name, email });
+
   try {
     // Verificar si el usuario ya existe en Supabase
     const existing = await supabaseFetch(
       `users?email=eq.${encodeURIComponent(email)}`
     );
+
+    console.log('[register] Usuarios existentes:', existing);
 
     if (existing && existing.length > 0) {
       showToast('Este correo ya está registrado', 'error');
@@ -201,7 +209,8 @@ async function doRegister(name, email, password) {
 
     // Crear usuario en Supabase (base de datos)
     const deviceId = getDeviceId();
-    await supabaseFetch('users', {
+    console.log('[register] Creando usuario en Supabase...');
+    const result = await supabaseFetch('users', {
       method: 'POST',
       body: JSON.stringify({
         email,
@@ -212,27 +221,27 @@ async function doRegister(name, email, password) {
       })
     });
 
+    console.log('[register] Usuario creado:', result);
+
     // Quedarse en el tab de login para que inicie sesión
     localStorage.setItem(USER_KEY, email);
     localStorage.setItem(USER_NAME_KEY, name);
 
     // Cambiar al tab de login automáticamente
-    const btnLoginTab = document.getElementById('btn-login-tab');
-    const btnRegisterTab = document.getElementById('btn-register-tab');
+    document.querySelectorAll('.login-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.login-form').forEach(f => f.classList.add('login-form--hidden'));
+    const loginTab = document.getElementById('btn-login-tab');
     const loginForm = document.getElementById('login-form');
-    const registerForm = document.getElementById('register-form');
     const emailInput = document.getElementById('login-email');
 
-    if (btnLoginTab) btnLoginTab.classList.add('active');
-    if (btnRegisterTab) btnRegisterTab.classList.remove('active');
-    if (loginForm) loginForm.style.display = 'block';
-    if (registerForm) registerForm.style.display = 'none';
+    if (loginTab) loginTab.classList.add('active');
+    if (loginForm) loginForm.classList.remove('login-form--hidden');
     if (emailInput) emailInput.value = email;
 
-    showToast('Cuenta creada en la base de datos. Ahora inicia sesión para continuar', 'success');
+    showToast('Cuenta creada en Supabase. Ahora inicia sesión para continuar', 'success');
   } catch (e) {
-    console.error('Error creando cuenta en Supabase:', e);
-    showToast('Error al crear cuenta. Intenta de nuevo.', 'error');
+    console.error('[register] Error:', e);
+    showToast('Error al crear cuenta en Supabase: ' + e.message, 'error');
   }
 }
 
