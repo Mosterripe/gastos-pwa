@@ -938,6 +938,7 @@ a:hover { text-decoration: underline; }
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   box-shadow: var(--shadow-sm);
   overflow-x: hidden;
+  overflow-y: hidden;
 }
 
 .header__main { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
@@ -1602,7 +1603,7 @@ a:hover { text-decoration: underline; }
   width: 100%;
   background: transparent;
   color: var(--color-text);
-  overflow: visible;
+  overflow: hidden;
   white-space: nowrap;
   padding: var(--space-1) 0;
   font-size: var(--text-xs);
