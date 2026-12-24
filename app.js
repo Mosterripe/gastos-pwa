@@ -3765,8 +3765,16 @@ function setupEventListeners() {
 
       addCustomCategory(name, emoji, type);
       nameInput.value = '';
-      emojiInput.value = '🍔';
+      emojiInput.value = '';
       showToast('Categoría creada', 'success');
+    });
+  }
+
+  // Al hacer click en el input de emoji, seleccionar todo el texto para reemplazarlo fácilmente
+  const emojiInput = document.getElementById('new-category-emoji');
+  if (emojiInput) {
+    emojiInput.addEventListener('focus', () => {
+      emojiInput.select();
     });
   }
 
