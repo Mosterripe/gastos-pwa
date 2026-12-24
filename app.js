@@ -100,7 +100,49 @@ let isProcessing = false;
 let lastClickTime = 0;
 const CLICK_DEBOUNCE_MS = 300;
 
-function debounceClick() {
+// =========================================
+// SESIÓN DE USUARIO
+// =========================================
+let isLoggedIn = false;
+const SESSION_KEY = 'gastos-pwa-session';
+const USER_KEY = 'gastos-pwa-user';
+const USER_NAME_KEY = 'gastos-pwa-user-name';
+
+function checkSession() {
+  const saved = localStorage.getItem(SESSION_KEY);
+  const loginScreen = document.getElementById('login-screen');
+
+  if (saved === 'true') {
+    isLoggedIn = true;
+    document.body.classList.remove('no-session');
+    loginScreen?.classList.add('hidden');
+  } else {
+    isLoggedIn = false;
+    document.body.classList.add('no-session');
+    loginScreen?.classList.remove('hidden');
+  }
+}
+
+function doLogin(email) {
+  localStorage.setItem(SESSION_KEY, 'true');
+  localStorage.setItem(USER_KEY, email);
+  isLoggedIn = true;
+  document.body.classList.remove('no-session');
+  document.getElementById('login-screen')?.classList.add('hidden');
+  showToast('Sesión iniciada', 'success');
+}
+
+function doRegister(name, email) {
+  localStorage.setItem(SESSION_KEY, 'true');
+  localStorage.setItem(USER_KEY, email);
+  localStorage.setItem(USER_NAME_KEY, name);
+  isLoggedIn = true;
+  document.body.classList.remove('no-session');
+  document.getElementById('login-screen')?.classList.add('hidden');
+  showToast('Cuenta creada exitosamente', 'success');
+}
+
+function showFieldError(input, message) {
   const now = Date.now();
   if (now - lastClickTime < CLICK_DEBOUNCE_MS) return true;
   lastClickTime = now;
@@ -3071,6 +3113,46 @@ function setupEventListeners() {
     openModal('settings-modal');
   });
 
+  // Login / Register tabs
+  document.querySelectorAll('.login-tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.login-tab-btn').forEach(b => {
+        b.classList.remove('active');
+      });
+      btn.classList.add('active');
+
+      document.querySelectorAll('.login-form').forEach(f => f.classList.add('hidden'));
+      const tab = btn.dataset.loginTab;
+      document.getElementById(`${tab}-form`)?.classList.remove('hidden');
+    });
+  });
+
+  // Login form submit
+  document.getElementById('login-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) {
+      showToast('Ingresa correo y contraseña', 'error');
+      return;
+    }
+    doLogin(email);
+  });
+
+  // Register form submit
+  document.getElementById('register-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('register-name').value.trim();
+    const email = document.getElementById('register-email').value.trim();
+    const password = document.getElementById('register-password').value;
+    if (!name || !email || !password) {
+      showToast('Completa todos los campos', 'error');
+      return;
+    }
+    doRegister(name, email);
+  });
+
   // Expense form
   elements.expenseType.addEventListener('change', updateCategoryOptions);
   elements.expenseName.addEventListener('input', () => clearFieldError(elements.expenseName));
@@ -3566,6 +3648,7 @@ async function init() {
   console.log('[app.js] Initializing...');
 
   initElements();
+  checkSession();
   await loadData();
   loadTheme();
   loadSettings();

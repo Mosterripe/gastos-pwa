@@ -20,6 +20,62 @@
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous">
 </head>
 <body>
+  <!-- Pantalla de inicio de sesión (se muestra solo si no hay sesión iniciada) -->
+  <div id="login-screen" class="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-backdrop"></div>
+    <div class="login-card">
+      <div class="login-header">
+        <h2 id="login-title">Bienvenido a Gastos &amp; Ingresos</h2>
+        <p>Inicia sesión para acceder a tus finanzas</p>
+      </div>
+
+      <div class="login-tabs">
+        <button class="login-tab-btn active" data-login-tab="login">Iniciar sesión</button>
+        <button class="login-tab-btn" data-login-tab="register">Crear cuenta</button>
+      </div>
+
+      <!-- Formulario de inicio de sesión -->
+      <form id="login-form" class="login-form active" novalidate>
+        <div class="form-field">
+          <label for="login-email" class="field-label">Correo electrónico</label>
+          <input type="email" id="login-email" class="form-input" placeholder="correo@ejemplo.com" required autocomplete="email">
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="form-field">
+          <label for="login-password" class="field-label">Contraseña</label>
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full btn--lg">Iniciar sesión</button>
+      </form>
+
+      <!-- Formulario de registro -->
+      <form id="register-form" class="login-form hidden" novalidate>
+        <div class="form-field">
+          <label for="register-name" class="field-label">Nombre completo</label>
+          <input type="text" id="register-name" class="form-input" placeholder="Juan Pérez" required autocomplete="name">
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="form-field">
+          <label for="register-email" class="field-label">Correo electrónico</label>
+          <input type="email" id="register-email" class="form-input" placeholder="correo@ejemplo.com" required autocomplete="email">
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="form-field">
+          <label for="register-password" class="field-label">Contraseña</label>
+          <input type="password" id="register-password" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full btn--lg">Crear cuenta</button>
+      </form>
+
+      <div class="login-footer">
+        <p>¿No tienes una cuenta? <button type="button" class="login-link" data-login-tab="register">Regístrate</button></p>
+        <p>¿Ya tienes una cuenta? <button type="button" class="login-link" data-login-tab="login">Inicia sesión</button></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Skip link for keyboard navigation -->
   <a href="#main-content" class="skip-link">Saltar navegación principal</a>
 
@@ -728,6 +784,14 @@
     <p><span id="version-info">v1.0</span> · Funciona online y offline · Datos guardados localmente y en la nube</p>
   </footer>
 
+  <script>
+    // Verificar sesión inmediatamente para evitar parpadeo
+    if (localStorage.getItem('gastos-pwa-session') !== 'true') {
+      document.body.classList.add('no-session');
+    } else {
+      document.body.classList.remove('no-session');
+    }
+  </script>
   <script src="app.js"></script>
   <!-- CDN para exportar a PDF (jsPDF) y Excel (SheetJS) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
