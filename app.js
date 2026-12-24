@@ -2878,7 +2878,6 @@ function setupEventListeners() {
       elements.submitBtn.disabled = false;
       elements.submitBtn.classList.remove('btn--loading');
       elements.expenseName.focus();
-      showToast(`${type === 'income' ? 'Ingreso' : 'Gasto'} agregado`, 'success');
       announceTransactionAdded(type, name, amount);
       hapticFeedback('success');
     }, 300);
