@@ -2834,18 +2834,12 @@ function setupEventListeners() {
   });
 
   // Dropdown items
-  elements.exportBtn.addEventListener('click', (e) => {
+  elements.importExportBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     closeDropdowns();
     openModal('import-export-modal');
-    // Switch to export tab
+    // Default to export tab
     document.querySelector('[data-ie-tab="export"]').click();
-  });
-  elements.importBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeDropdowns();
-    openModal('import-export-modal');
-    document.querySelector('[data-ie-tab="import"]').click();
   });
   elements.clearAllBtn.addEventListener('click', () => {
     closeDropdowns();
@@ -3275,8 +3269,7 @@ function initElements() {
     themeToggle: document.getElementById('theme-toggle'),
     moreMenuBtn: document.getElementById('more-menu-btn'),
     moreMenu: document.getElementById('more-menu'),
-    exportBtn: document.getElementById('export-btn'),
-    importBtn: document.getElementById('import-btn'),
+    importExportBtn: document.getElementById('import-export-btn'),
     clearAllBtn: document.getElementById('clear-all-btn'),
     settingsBtn: document.getElementById('settings-btn'),
 
