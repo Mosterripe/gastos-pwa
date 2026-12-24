@@ -701,8 +701,18 @@ function toggleTheme() {
   const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   const newTheme = current === 'dark' ? 'light' : 'dark';
   applyTheme(newTheme);
+  settings.darkMode = newTheme;
   saveTheme(newTheme);
+  saveSettings();
   hapticFeedback('light');
+}
+
+function applyAnimations() {
+  if (settings.animations) {
+    document.body.classList.remove('no-animations');
+  } else {
+    document.body.classList.add('no-animations');
+  }
 }
 
 // =========================================
@@ -2715,7 +2725,10 @@ function saveSettingsFromForm() {
   settings.animations = elements.settingAnimations.checked;
   settings.currency = elements.settingCurrency.value;
   settings.dateFormat = elements.settingDateFormat.value;
+  settings.darkMode = elements.settingDarkMode.checked ? 'dark' : 'light';
   saveSettings();
+  applyTheme(settings.darkMode);
+  applyAnimations();
   render();
   renderGoals();
   showToast('Configuración guardada', 'success');
@@ -3050,6 +3063,7 @@ function setupEventListeners() {
   elements.settingAnimations.addEventListener('change', (e) => {
     settings.animations = e.target.checked;
     saveSettings();
+    applyAnimations();
     document.body.style.setProperty('--duration-fast', settings.animations ? '120ms' : '0ms');
     document.body.style.setProperty('--duration-normal', settings.animations ? '200ms' : '0ms');
     document.body.style.setProperty('--duration-slow', settings.animations ? '300ms' : '0ms');
@@ -3355,6 +3369,9 @@ async function init() {
 
   // Apply theme
   applyTheme(settings.darkMode === 'system' ? getSystemTheme() : settings.darkMode);
+
+  // Apply animations setting
+  applyAnimations();
 
   // Setup event listeners
   setupEventListeners();

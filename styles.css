@@ -1344,6 +1344,16 @@ a:hover { text-decoration: underline; }
   }
 }
 
+body.no-animations,
+body.no-animations *,
+body.no-animations *::before,
+body.no-animations *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Staggered list animations */
 .stagger-in > * {
   opacity: 0;
