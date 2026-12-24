@@ -2915,7 +2915,6 @@ function initStaggeredAnimations() {
 // SETTINGS
 // =========================================
 function loadSettings() {
-  elements.settingDarkMode.checked = settings.darkMode === 'dark';
   elements.settingAnimations.checked = settings.animations;
   elements.settingCurrency.value = settings.currency;
   elements.settingDateFormat.value = settings.dateFormat;
@@ -2930,7 +2929,6 @@ function saveSettingsFromForm() {
   settings.animations = elements.settingAnimations.checked;
   settings.currency = elements.settingCurrency.value;
   settings.dateFormat = elements.settingDateFormat.value;
-  settings.darkMode = elements.settingDarkMode.checked ? 'dark' : 'light';
   saveSettings();
   applyTheme(settings.darkMode);
   applyAnimations();
@@ -3896,7 +3894,6 @@ function initElements() {
 
     // Settings
     settingsModal: document.getElementById('settings-modal'),
-    settingDarkMode: document.getElementById('setting-dark-mode'),
     settingAnimations: document.getElementById('setting-animations'),
     settingCurrency: document.getElementById('setting-currency'),
     settingDateFormat: document.getElementById('setting-date-format'),
