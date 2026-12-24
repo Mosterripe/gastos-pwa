@@ -673,23 +673,13 @@
                   <label class="field-label">Nombre</label>
                   <input type="text" id="new-category-name" class="form-input" placeholder="Ej: Gym, Café, Freelance...">
                 </div>
-                <div class="form-field" style="min-width: 60px;">
+                <div class="form-field" style="min-width: 80px;">
                   <label class="field-label">Emoji</label>
-                  <select id="new-category-emoji" class="form-select">
-                    <option value="🍔">🍔</option>
-                    <option value="☕">☕</option>
-                    <option value="💼">💼</option>
-                    <option value="🎮">🎮</option>
-                    <option value="🚗">🚗</option>
-                    <option value="🏥">🏥</option>
-                    <option value="🏠">🏠</option>
-                    <option value="✈️">✈️</option>
-                    <option value="👕">👕</option>
-                    <option value="📚">📚</option>
-                    <option value="🎁">🎁</option>
-                    <option value="💊">💊</option>
-                    <option value="📱">📱</option>
-                  </select>
+                  <div class="emoji-picker-wrapper" style="display: flex; align-items: end; gap: var(--space-1);">
+                    <input type="text" id="new-category-emoji" class="form-input emoji-input" maxlength="2" placeholder="🍔" value="🍔" style="text-align: center; font-size: var(--text-lg);">
+                    <button type="button" id="emoji-picker-btn" class="btn btn--icon btn--ghost" title="Seleccionar emoji" aria-label="Seleccionar emoji" style="padding: 0 var(--space-2);">😊</button>
+                  </div>
+                  <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-1);">Escribe o pega un emoji</p>
                 </div>
                 <div class="form-field" style="min-width: 90px;">
                   <label class="field-label">Tipo</label>

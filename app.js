@@ -3750,11 +3750,11 @@ function setupEventListeners() {
   if (addCategoryBtn) {
     addCategoryBtn.addEventListener('click', () => {
       const nameInput = document.getElementById('new-category-name');
-      const emojiSelect = document.getElementById('new-category-emoji');
+      const emojiInput = document.getElementById('new-category-emoji');
       const typeSelect = document.getElementById('new-category-type');
 
       const name = nameInput.value.trim();
-      const emoji = emojiSelect.value;
+      const emoji = emojiInput.value;
       const type = typeSelect.value;
 
       if (!name) {
@@ -3765,7 +3765,41 @@ function setupEventListeners() {
 
       addCustomCategory(name, emoji, type);
       nameInput.value = '';
+      emojiInput.value = '🍔';
       showToast('Categoría creada', 'success');
+    });
+  }
+
+  // Emoji picker nativo del dispositivo
+  const emojiPickerBtn = document.getElementById('emoji-picker-btn');
+  const emojiInput = document.getElementById('new-category-emoji');
+
+  if (emojiPickerBtn && emojiInput) {
+    emojiPickerBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Intentar usar el EmojiPicker API nativa (Chrome/Edge, Android Chrome)
+      if (window.emojiPicker) {
+        try {
+          const picker = document.createElement('emoji-picker');
+          picker.addEventListener('emoji-select', (event) => {
+            emojiInput.value = event.detail.emoji.unicode;
+            emojiInput.focus();
+            document.body.removeChild(picker);
+          });
+          document.body.appendChild(picker);
+          picker.showPicker(emojiPickerBtn);
+        } catch (err) {
+          console.error('Emoji picker error:', err);
+          showToast('No se pudo abrir el selector de emojis', 'error');
+        }
+      } else {
+        // Fallback: enfocar el input para que el usuario escriba el emoji desde su teclado
+        emojiInput.focus();
+        emojiInput.select();
+        showToast('Escribe o pega un emoji en el campo', 'info');
+      }
     });
   }
 
@@ -4084,6 +4118,7 @@ function initElements() {
     newCategoryEmoji: document.getElementById('new-category-emoji'),
     newCategoryType: document.getElementById('new-category-type'),
     addCategoryBtn: document.getElementById('add-category-btn'),
+    emojiPickerBtn: document.getElementById('emoji-picker-btn'),
 
     // Import/Export
     fileDropArea: document.getElementById('file-drop-area'),
