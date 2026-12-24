@@ -1631,8 +1631,16 @@ a:hover { text-decoration: underline; }
 }
 
 @keyframes exchange-ticker-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+.exchange-ticker__rate.rate-up .exchange-ticker__value {
+  color: var(--color-primary); /* subió -> azul */
+}
+
+.exchange-ticker__rate.rate-down .exchange-ticker__value {
+  color: #dc2626; /* bajó -> rojo */
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -84,6 +84,7 @@ let exchangeRates = { ...FALLBACK_RATES };
 let exchangeRatesPromise = null;
 const EXCHANGE_RATE_CACHE_KEY = 'gastos-pwa-exchange-rates';
 const EXCHANGE_RATE_CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
+const PREVIOUS_RATES_KEY = 'gastos-pwa-previous-rates';
 
 // Undo state for deleted transactions
 let undoneTransaction = null;
@@ -170,6 +171,13 @@ async function loadExchangeRates() {
     try {
       const { rates, timestamp } = JSON.parse(cached);
       if (Date.now() - timestamp < EXCHANGE_RATE_CACHE_DURATION) {
+        const prev = localStorage.getItem(PREVIOUS_RATES_KEY);
+        if (prev) {
+          const prevRates = JSON.parse(prev);
+          Object.keys(rates).forEach((k) => {
+            if (prevRates[k] !== undefined) rates[k + '_prev'] = prevRates[k];
+          });
+        }
         exchangeRates = { ...FALLBACK_RATES, ...rates };
         updateExchangeRateTicker();
         return exchangeRates;
@@ -194,7 +202,21 @@ async function loadExchangeRates() {
         timestamp: Date.now()
       }));
 
-      exchangeRates = { ...FALLBACK_RATES, ...rates };
+      // Save previous rates before updating
+      const prevRates = {};
+      Object.keys(rates).forEach((k) => {
+        prevRates[k] = exchangeRates[k] || null;
+      });
+      localStorage.setItem(PREVIOUS_RATES_KEY, JSON.stringify(prevRates));
+
+      // Annotate current rates with previous values for color comparison
+      const annotatedRates = {};
+      Object.keys(rates).forEach((k) => {
+        annotatedRates[k] = rates[k];
+        annotatedRates[k + '_prev'] = prevRates[k];
+      });
+
+      exchangeRates = { ...FALLBACK_RATES, ...annotatedRates };
       console.log('Exchange rates updated from Frankfurter:', exchangeRates);
       updateExchangeRateTicker();
     } catch (e) {
@@ -223,16 +245,30 @@ function updateExchangeRateTicker() {
     return n.toFixed(2).toLocaleString('es-CO');
   };
 
-  // Convert COP-based rates to "1 foreign = X COP" for display
-  const items = [];
-  if (exchangeRates.USD) items.push({ symbol: 'USD', value: 1 / exchangeRates.USD });
-  if (exchangeRates.EUR) items.push({ symbol: 'EUR', value: 1 / exchangeRates.EUR });
-  if (exchangeRates.MXN) items.push({ symbol: 'MXN', value: 1 / exchangeRates.MXN });
+  // Symbols to show (COP base -> "1 foreign = X COP")
+  const symbols = ['USD', 'EUR', 'MXN', 'GBP', 'JPY', 'BRL', 'CLP', 'PEN', 'ARS', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'KRW', 'ZAR'];
+
+  const items = symbols
+    .filter((s) => exchangeRates[s])
+    .map((s) => {
+      const current = 1 / exchangeRates[s];
+      const prev = exchangeRates[s + '_prev'] ? 1 / exchangeRates[s + '_prev'] : null;
+      let changeClass = '';
+      if (prev !== null) {
+        if (current > prev) changeClass = 'rate-up';   // subió -> azul
+        else if (current < prev) changeClass = 'rate-down'; // bajó -> rojo
+      }
+      return {
+        symbol: s,
+        value: formatRate(current),
+        changeClass,
+      };
+    });
 
   const html = items
     .map(
       (item) =>
-        `<span class="exchange-ticker__rate"><span class="exchange-ticker__symbol">1 ${item.symbol}</span> = <span class="exchange-ticker__value">${formatRate(item.value)} COP</span></span>`
+        `<span class="exchange-ticker__rate ${item.changeClass}"><span class="exchange-ticker__symbol">1 ${item.symbol}</span> = <span class="exchange-ticker__value">${item.value} COP</span></span>`
     )
     .join('  |  ');
 
