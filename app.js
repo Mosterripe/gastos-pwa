@@ -140,6 +140,16 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 }
 
+// Devuelve la fecha local en formato YYYY-MM-DD (evita el offset de UTC que
+// suma un día en zonas horarias como America/Bogota UTC-5)
+function getLocalDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
@@ -569,7 +579,7 @@ async function syncTransactionsToSupabase() {
           type: t.type,
           category: t.category,
           date: t.date,
-          created_at: t.createdAt || new Date().toISOString(),
+          created_at: t.createdAt || getLocalDateString(),
         }))),
       });
     }
@@ -596,7 +606,7 @@ async function syncGoalsToSupabase() {
           deadline: g.deadline,
           type: g.type,
           category: g.category,
-          created_at: g.createdAt || new Date().toISOString(),
+          created_at: g.createdAt || getLocalDateString(),
         }))),
       });
     }
@@ -2872,7 +2882,7 @@ function setupEventListeners() {
       category,
       date,
       recurring,
-      createdAt: new Date().toISOString()
+      createdAt: getLocalDateString()
     };
 
     transactions.unshift(transaction);
@@ -2992,7 +3002,7 @@ function setupEventListeners() {
         type,
         category,
         current: 0,
-        createdAt: new Date().toISOString()
+        createdAt: getLocalDateString()
       };
       goals.unshift(goal);
     }
@@ -3335,7 +3345,7 @@ async function init() {
 
   // Set default date
   elements.expenseDate.valueAsDate = new Date();
-  elements.goalDeadline.min = new Date().toISOString().split('T')[0];
+  elements.goalDeadline.min = getLocalDateString();
 
   // Initial render
   render();

@@ -682,6 +682,7 @@ a:hover { text-decoration: underline; }
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.4);
+  pointer-events: none;
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--duration-normal), visibility var(--duration-normal);
