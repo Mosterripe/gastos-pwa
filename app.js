@@ -2794,11 +2794,11 @@ function handleImport(file) {
         loadSettings();
       }
 
-      closeModal('import-export-modal');
       render();
       renderGoals();
       showToast('Datos importados correctamente', 'success');
       hapticFeedback('success');
+      // No cerrar el modal aquí; el usuario lo cierra con X o Cerrar
     } catch (err) {
       console.error('Import error:', err);
       showToast('Error al importar: archivo inválido', 'error');
@@ -3121,6 +3121,9 @@ function setupEventListeners() {
       e.stopPropagation();
       const modal = btn.closest('dialog');
       if (modal) closeModal(modal.id);
+      // Redibujar datos después de cerrar cualquier modal para que no desaparezcan
+      render();
+      renderGoals();
     });
   });
 
