@@ -162,13 +162,15 @@ function navigateToApp() {
 
 async function doLogin(email, password) {
   try {
-    // Buscar usuario en Supabase
+    // Buscar usuario en Supabase (base de datos)
     const response = await supabaseFetch(
       `users?email=eq.${encodeURIComponent(email)}&password=eq.${encodeURIComponent(password)}`
     );
 
     if (response && response.length > 0) {
       const user = response[0];
+      // Solo recordar sesión en el navegador, no guardar credenciales sensibles
+      localStorage.setItem(SESSION_KEY, 'true');
       localStorage.setItem(USER_KEY, email);
       localStorage.setItem(USER_NAME_KEY, user.name || '');
       navigateToApp();
@@ -177,21 +179,14 @@ async function doLogin(email, password) {
       showToast('Correo o contraseña incorrectos', 'error');
     }
   } catch (e) {
-    console.warn('Login falló:', e);
-    const savedEmail = localStorage.getItem(USER_KEY);
-    if (savedEmail === email) {
-      localStorage.setItem(SESSION_KEY, 'true');
-      navigateToApp();
-      showToast('Sesión iniciada (local)', 'success');
-    } else {
-      showToast('Correo o contraseña incorrectos', 'error');
-    }
+    console.error('Error iniciando sesión en Supabase:', e);
+    showToast('Error al iniciar sesión. Intenta de nuevo.', 'error');
   }
 }
 
 async function doRegister(name, email, password) {
   try {
-    // Verificar si el usuario ya existe
+    // Verificar si el usuario ya existe en Supabase
     const existing = await supabaseFetch(
       `users?email=eq.${encodeURIComponent(email)}`
     );
@@ -201,7 +196,7 @@ async function doRegister(name, email, password) {
       return;
     }
 
-    // Crear usuario en Supabase
+    // Crear usuario en Supabase (base de datos)
     const deviceId = getDeviceId();
     await supabaseFetch('users', {
       method: 'POST',
@@ -231,25 +226,10 @@ async function doRegister(name, email, password) {
     if (registerForm) registerForm.style.display = 'none';
     if (emailInput) emailInput.value = email;
 
-    showToast('Cuenta creada. Ahora inicia sesión para continuar', 'success');
+    showToast('Cuenta creada en la base de datos. Ahora inicia sesión para continuar', 'success');
   } catch (e) {
-    console.warn('Registro falló en Supabase, usando respaldo local:', e);
-    localStorage.setItem(USER_KEY, email);
-    localStorage.setItem(USER_NAME_KEY, name);
-
-    const btnLoginTab = document.getElementById('btn-login-tab');
-    const btnRegisterTab = document.getElementById('btn-register-tab');
-    const loginForm = document.getElementById('login-form');
-    const registerForm = document.getElementById('register-form');
-    const emailInput = document.getElementById('login-email');
-
-    if (btnLoginTab) btnLoginTab.classList.add('active');
-    if (btnRegisterTab) btnRegisterTab.classList.remove('active');
-    if (loginForm) loginForm.style.display = 'block';
-    if (registerForm) registerForm.style.display = 'none';
-    if (emailInput) emailInput.value = email;
-
-    showToast('Cuenta creada (local). Ahora inicia sesión para continuar', 'success');
+    console.error('Error creando cuenta en Supabase:', e);
+    showToast('Error al crear cuenta. Intenta de nuevo.', 'error');
   }
 }
 
