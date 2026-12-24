@@ -3120,7 +3120,11 @@ function setupEventListeners() {
       e.preventDefault();
       e.stopPropagation();
       const modal = btn.closest('dialog');
-      if (modal) closeModal(modal.id);
+      if (modal) {
+        modal.classList.remove('modal--open');
+        modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
+        try { modal.close(); } catch { /* ignore */ }
+      }
       // Redibujar datos después de cerrar cualquier modal para que no desaparezcan
       render();
       renderGoals();
