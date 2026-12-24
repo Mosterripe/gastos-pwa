@@ -71,12 +71,15 @@ let currentMonthFilter = '';
 let currentTab = 'movements';
 let currentTrendCategory = '';
 
-// Currency exchange rates (base: COP) - fallback static rates
+// Currency exchange rates. Rates are expressed as "how many COP does 1 unit of
+// foreign currency buy". Fallback values are approximate references.
+const EUR_TO_COP = 4300; // COP por 1 EUR (referencia, Frankfurter no expone COP)
+
 const FALLBACK_RATES = {
   COP: 1,
-  USD: 0.00025,
-  EUR: 0.00023,
-  MXN: 0.0045
+  USD: 4000,
+  EUR: EUR_TO_COP,
+  MXN: 220
 };
 
 // Exchange rate state
@@ -189,12 +192,17 @@ async function loadExchangeRates() {
 
   exchangeRatesPromise = (async () => {
     try {
-      // Frankfurter API directly (CORS may fail, we have fallback)
-      const response = await fetch('https://api.frankfurter.app/v1/latest?base=COP&symbols=USD,EUR,MXN,GBP,JPY,BRL,CLP,PEN,ARS,CAD,AUD,CHF,CNY,INR,KRW,ZAR');
+      // Frankfurter no expone COP. Usamos EUR como base para las otras monedas
+      // y EUR_TO_COP como referencia para expresar todo en COP.
+      const response = await fetch('https://api.frankfurter.app/latest?base=EUR&symbols=USD,MXN,GBP,JPY,BRL,CLP,PEN,ARS,CAD,AUD,CHF,CNY,INR,KRW,ZAR,SEK,NOK,NZD');
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
-      const rates = { COP: 1, ...data.rates };
+      // rates[s] = cuántos COP vale 1 unidad de la moneda s
+      const rates = { COP: 1 };
+      Object.entries(data.rates).forEach(([s, v]) => {
+        rates[s] = EUR_TO_COP / v;
+      });
 
       // Cache in localStorage
       localStorage.setItem(EXCHANGE_RATE_CACHE_KEY, JSON.stringify({
@@ -252,8 +260,9 @@ function updateExchangeRateTicker() {
   const items = symbols
     .filter((s) => exchangeRates[s])
     .map((s) => {
-      const current = 1 / exchangeRates[s];
-      const prev = exchangeRates[s + '_prev'] ? 1 / exchangeRates[s + '_prev'] : null;
+      // exchangeRates[s] ya es "cuántos COP vale 1 unidad de s"
+      const current = exchangeRates[s];
+      const prev = exchangeRates[s + '_prev'] ?? null;
       let changeClass = '';
       if (prev !== null) {
         if (current > prev) changeClass = 'rate-up';   // subió -> azul
