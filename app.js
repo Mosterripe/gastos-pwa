@@ -2184,10 +2184,8 @@ function closeModal(modalId) {
   modal.classList.remove('modal--open');
   modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
 
-  setTimeout(() => {
-    modal.close();
-    releaseFocusTrap();
-  }, 200);
+  try { modal.close(); } catch { /* ignore */ }
+  releaseFocusTrap();
 }
 
 function showConfirm(message, onConfirm, onCancel) {
@@ -2796,9 +2794,9 @@ function handleImport(file) {
         loadSettings();
       }
 
+      closeModal('import-export-modal');
       render();
       renderGoals();
-      closeModal('import-export-modal');
       showToast('Datos importados correctamente', 'success');
       hapticFeedback('success');
     } catch (err) {
@@ -3129,13 +3127,6 @@ function setupEventListeners() {
       e.stopPropagation();
       const modal = btn.closest('dialog');
       if (modal) closeModal(modal.id);
-    });
-  });
-
-  // Limpiar focus trap cuando un dialog se cierra (nativamente o por JS)
-  document.querySelectorAll('dialog').forEach(dialog => {
-    dialog.addEventListener('close', () => {
-      releaseFocusTrap();
     });
   });
 
