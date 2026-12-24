@@ -936,6 +936,7 @@ a:hover { text-decoration: underline; }
   color: var(--color-primary-text);
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   box-shadow: var(--shadow-sm);
+  overflow-x: hidden;
 }
 
 .header__main { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
@@ -1588,12 +1589,7 @@ a:hover { text-decoration: underline; }
 
 /* Exchange rates ticker - estilo bursátil, ancho completo */
 .exchange-ticker {
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  width: 100vw;
+  width: 100%;
   background: #0f172a;
   color: #e2e8f0;
   overflow: hidden;
