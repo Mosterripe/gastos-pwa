@@ -687,11 +687,27 @@
               <span>Configuración</span>
             </label>
           </div>
-          <button type="button" id="download-export" class="btn btn--primary btn--full">📥 Descargar JSON</button>
+          <div class="export-format" style="margin-top: var(--space-2);">
+            <label class="field-label" style="font-size: var(--text-xs);">Formato de exportación:</label>
+            <select id="export-format" class="form-select" style="max-width: 200px;">
+              <option value="json">JSON</option>
+              <option value="csv">CSV (hoja de cálculo)</option>
+              <option value="pdf">PDF</option>
+              <option value="xlsx">Excel (XLSX)</option>
+            </select>
+          </div>
+          <button type="button" id="download-export" class="btn btn--primary btn--full">📥 Descargar</button>
         </div>
 
         <div role="tabpanel" id="ie-import" class="ie-panel" aria-labelledby="import-tab" hidden>
-          <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);">Selecciona un archivo JSON exportado previamente para restaurar tus datos.</p>
+          <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);">Selecciona un archivo exportado previamente para restaurar tus datos.</p>
+          <div class="import-format" style="margin-bottom: var(--space-2);">
+            <label class="field-label" style="font-size: var(--text-xs);">Formato de archivo:</label>
+            <select id="import-format" class="form-select" style="max-width: 200px;">
+              <option value="json">JSON</option>
+              <option value="csv">CSV</option>
+            </select>
+          </div>
           <div class="import-options" style="margin-bottom: var(--space-4);">
             <label class="checkbox-label">
               <input type="checkbox" id="import-merge" checked>
@@ -699,10 +715,10 @@
               <span>Combinar con datos existentes (no reemplazar)</span>
             </label>
           </div>
-          <div class="file-drop-area" id="file-drop-area" tabindex="0" role="button" aria-label="Área para soltar archivo JSON">
-            <input type="file" id="import-file" accept=".json" hidden>
+          <div class="file-drop-area" id="file-drop-area" tabindex="0" role="button" aria-label="Área para soltar archivo">
+            <input type="file" id="import-file" hidden>
             <span class="drop-icon" aria-hidden="true">📁</span>
-            <span>Arrastra un archivo JSON aquí o haz clic para seleccionar</span>
+            <span>Arrastra un archivo aquí o haz clic para seleccionar</span>
           </div>
           <div id="import-preview" class="import-preview" hidden style="margin-top: var(--space-3); padding: var(--space-3); background: var(--color-bg-subtle); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--color-text-muted);"></div>
           <button type="button" id="do-import" class="btn btn--primary btn--full" disabled style="margin-top: var(--space-3);">Importar</button>
@@ -719,6 +735,9 @@
   </footer>
 
   <script src="app.js"></script>
+  <!-- CDN para exportar a PDF (jsPDF) y Excel (SheetJS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
     // Service Worker registration with update handling
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {

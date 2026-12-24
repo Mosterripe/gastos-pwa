@@ -2735,66 +2735,264 @@ function saveSettingsFromForm() {
 // =========================================
 // IMPORT/EXPORT
 // =========================================
-function exportData() {
-  const data = {
-    transactions: document.getElementById('export-transactions').checked ? transactions : [],
-    goals: document.getElementById('export-goals').checked ? goals : [],
-    settings: document.getElementById('export-settings').checked ? settings : {},
-    exportedAt: new Date().toISOString(),
-    version: '1.0'
-  };
 
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+// Generar CSV de movimientos y metas
+function generateCSV() {
+  const includeTx = document.getElementById('export-transactions').checked;
+  const includeGoals = document.getElementById('export-goals').checked;
+  const lines = [];
+
+  if (includeTx && transactions.length > 0) {
+    lines.push('=== MOVIMIENTOS ===');
+    lines.push('id,tipo,nombre,monto,categoria,fecha,recurrente,fecha_creacion');
+    transactions.forEach(t => {
+      lines.push(`${t.id},${t.type},"${t.name.replace(/"/g, '""')}",${t.amount},${t.category},${t.date},${t.recurring},${t.createdAt}`);
+    });
+    lines.push('');
+  }
+
+  if (includeGoals && goals.length > 0) {
+    lines.push('=== METAS ===');
+    lines.push('id,nombre,objetivo,actual,fecha_limite,tipo,categoria,fecha_creacion');
+    goals.forEach(g => {
+      lines.push(`${g.id},"${g.name.replace(/"/g, '""')}",${g.target},${g.current || 0},${g.deadline},${g.type},${g.category || ''},${g.createdAt}`);
+    });
+  }
+
+  return lines.join('\n');
+}
+
+// Descargar blob como archivo
+function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `gastos-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
+  document.body.removeChild(a);
   URL.revokeObjectURL(url);
-
-  showToast('Datos exportados', 'success');
-  hapticFeedback('light');
 }
 
+// Exportar datos en el formato seleccionado
+function exportData() {
+  const format = document.getElementById('export-format').value;
+  const includeTx = document.getElementById('export-transactions').checked;
+  const includeGoals = document.getElementById('export-goals').checked;
+  const includeSettings = document.getElementById('export-settings').checked;
+  const dateStr = new Date().toISOString().split('T')[0];
+
+  if (!includeTx && !includeGoals && !includeSettings) {
+    showToast('Selecciona al menos una opción para exportar', 'error');
+    return;
+  }
+
+  try {
+    if (format === 'json') {
+      const data = {
+        transactions: includeTx ? transactions : [],
+        goals: includeGoals ? goals : [],
+        settings: includeSettings ? settings : {},
+        exportedAt: new Date().toISOString(),
+        version: '1.0'
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `gastos-backup-${dateStr}.json`);
+    }
+
+    if (format === 'csv') {
+      const csv = generateCSV();
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `gastos-backup-${dateStr}.csv`);
+    }
+
+    if (format === 'pdf') {
+      if (typeof window.jspdf === 'undefined' && typeof window.jspdf === 'undefined') {
+        showToast('PDF no disponible. Intenta recargar la página.', 'error');
+        return;
+      }
+      const { jsPDF } = window.jspdf || {};
+      if (!jsPDF) {
+        showToast('PDF no disponible. Intenta recargar la página.', 'error');
+        return;
+      }
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text('Gastos & Ingresos - Resumen', 20, 20);
+      doc.setFontSize(12);
+      let y = 35;
+
+      if (includeTx && transactions.length > 0) {
+        doc.text('Movimientos', 20, y);
+        y += 10;
+        transactions.forEach(t => {
+          const typeLabel = t.type === 'income' ? 'Ingreso' : 'Gasto';
+          const color = t.type === 'income' ? '#10b981' : '#ef4444';
+          doc.setTextColor(color);
+          doc.text(`${t.date} | ${typeLabel} | ${t.name} | ${t.amount} COP | ${t.category}`, 20, y);
+          doc.setTextColor(0, 0, 0);
+          y += 7;
+        });
+        y += 5;
+      }
+
+      if (includeGoals && goals.length > 0) {
+        doc.text('Metas', 20, y);
+        y += 10;
+        goals.forEach(g => {
+          doc.text(`${g.name} | ${g.current || 0} / ${g.target} | ${g.deadline}`, 20, y);
+          y += 7;
+        });
+      }
+
+      const pdfBlob = doc.output('blob');
+      downloadBlob(pdfBlob, `gastos-backup-${dateStr}.pdf`);
+    }
+
+    if (format === 'xlsx') {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel (XLSX) no disponible. Intenta recargar la página.', 'error');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+
+      if (includeTx && transactions.length > 0) {
+        const wsTx = XLSX.utils.json_to_sheet(transactions.map(t => ({
+          ID: t.id,
+          Tipo: t.type === 'income' ? 'Ingreso' : 'Gasto',
+          Nombre: t.name,
+          Monto: t.amount,
+          Categoría: t.category,
+          Fecha: t.date,
+          Recurrente: t.recurring ? 'Sí' : 'No',
+          Fecha_Creación: t.createdAt
+        })));
+        XLSX.utils.book_append_sheet(wb, wsTx, 'Movimientos');
+      }
+
+      if (includeGoals && goals.length > 0) {
+        const wsGoals = XLSX.utils.json_to_sheet(goals.map(g => ({
+          ID: g.id,
+          Nombre: g.name,
+          Objetivo: g.target,
+          Actual: g.current || 0,
+          Fecha_Límite: g.deadline,
+          Tipo: g.type === 'savings' ? 'Ahorro' : 'Límite gasto',
+          Categoría: g.category || '-',
+          Fecha_Creación: g.createdAt
+        })));
+        XLSX.utils.book_append_sheet(wb, wsGoals, 'Metas');
+      }
+
+      XLSX.writeFile(wb, `gastos-backup-${dateStr}.xlsx`);
+    }
+
+    showToast('Datos exportados', 'success');
+    hapticFeedback('light');
+  } catch (err) {
+    console.error('Export error:', err);
+    showToast('Error al exportar datos', 'error');
+    hapticFeedback('error');
+  }
+}
+
+// Importar desde JSON o CSV
 function handleImport(file) {
   const reader = new FileReader();
+  const format = document.getElementById('import-format').value;
+
   reader.onload = (e) => {
     try {
-      const data = JSON.parse(e.target.result);
+      if (format === 'json') {
+        const data = JSON.parse(e.target.result);
 
-      if (!data.transactions && !data.goals) {
-        throw new Error('Archivo inválido');
+        if (!data.transactions && !data.goals) {
+          throw new Error('Archivo inválido');
+        }
+
+        const merge = document.getElementById('import-merge').checked;
+
+        if (data.transactions) {
+          if (merge) {
+            const existingIds = new Set(transactions.map(t => t.id));
+            const newTx = data.transactions.filter(t => !existingIds.has(t.id));
+            transactions = [...newTx, ...transactions];
+          } else {
+            transactions = data.transactions;
+          }
+          saveTransactions();
+        }
+
+        if (data.goals) {
+          if (merge) {
+            const existingIds = new Set(goals.map(g => g.id));
+            const newGoals = data.goals.filter(g => !existingIds.has(g.id));
+            goals = [...newGoals, ...goals];
+          } else {
+            goals = data.goals;
+          }
+          saveGoals();
+        }
+
+        if (data.settings && document.getElementById('export-settings').checked) {
+          settings = { ...settings, ...data.settings };
+          saveSettings();
+          loadSettings();
+        }
       }
 
-      const merge = document.getElementById('import-merge').checked;
+      if (format === 'csv') {
+        const text = e.target.result;
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        let section = null;
 
-      if (data.transactions) {
-        if (merge) {
-          // Merge by ID, avoiding duplicates
-          const existingIds = new Set(transactions.map(t => t.id));
-          const newTx = data.transactions.filter(t => !existingIds.has(t.id));
-          transactions = [...newTx, ...transactions];
-        } else {
-          transactions = data.transactions;
+        for (const line of lines) {
+          if (line === '=== MOVIMIENTOS ===') {
+            section = 'tx';
+            continue;
+          }
+          if (line === '=== METAS ===') {
+            section = 'goals';
+            continue;
+          }
+
+          if (section === 'tx' && !line.startsWith('id,')) {
+            const parts = line.split(',');
+            if (parts.length >= 7) {
+              const [id, type, name, amount, category, date, recurring, createdAt] = parts;
+              transactions.push({
+                id,
+                type,
+                name: name.replace(/""/g, '"'),
+                amount: parseFloat(amount),
+                category,
+                date,
+                recurring: recurring === 'true',
+                createdAt
+              });
+            }
+          }
+
+          if (section === 'goals' && !line.startsWith('id,')) {
+            const parts = line.split(',');
+            if (parts.length >= 8) {
+              const [id, name, target, current, deadline, type, category, createdAt] = parts;
+              goals.push({
+                id,
+                name: name.replace(/""/g, '"'),
+                target: parseFloat(target),
+                current: parseFloat(current),
+                deadline,
+                type,
+                category: category || undefined,
+                createdAt
+              });
+            }
+          }
         }
+
         saveTransactions();
-      }
-
-      if (data.goals) {
-        if (merge) {
-          const existingIds = new Set(goals.map(g => g.id));
-          const newGoals = data.goals.filter(g => !existingIds.has(g.id));
-          goals = [...newGoals, ...goals];
-        } else {
-          goals = data.goals;
-        }
         saveGoals();
-      }
-
-      if (data.settings && document.getElementById('export-settings').checked) {
-        settings = { ...settings, ...data.settings };
-        saveSettings();
-        loadSettings();
       }
 
       render();
@@ -2808,7 +3006,12 @@ function handleImport(file) {
       hapticFeedback('error');
     }
   };
-  reader.readAsText(file);
+
+  if (format === 'csv') {
+    reader.readAsText(file);
+  } else {
+    reader.readAsText(file);
+  }
 }
 
 // =========================================
@@ -3078,6 +3281,33 @@ function setupEventListeners() {
 
   elements.downloadExport.addEventListener('click', exportData);
 
+  // Cambiar texto del botón de descarga según formato
+  elements.exportFormat.addEventListener('change', (e) => {
+    const format = e.target.value;
+    const labels = {
+      json: '📥 Descargar JSON',
+      csv: '📥 Descargar CSV',
+      pdf: '📥 Descargar PDF',
+      xlsx: '📥 Descargar Excel'
+    };
+    elements.downloadExport.querySelector('span')?.textContent ?
+      elements.downloadExport.innerHTML = labels[format] :
+      elements.downloadExport.textContent = labels[format];
+    // Preservar el icono si existe
+    const btnText = labels[format];
+    elements.downloadExport.innerHTML = btnText;
+  });
+
+  // Cambiar accept del input de archivo según formato de importación
+  elements.importFormat.addEventListener('change', (e) => {
+    const format = e.target.value;
+    if (format === 'csv') {
+      elements.importFile.accept = '.csv';
+    } else {
+      elements.importFile.accept = '.json';
+    }
+  });
+
   // File drop area
   const dropArea = elements.fileDropArea;
   const fileInput = elements.importFile;
@@ -3098,7 +3328,7 @@ function setupEventListeners() {
 
   dropArea.addEventListener('drop', (e) => {
     const file = e.dataTransfer.files[0];
-    if (file && file.type === 'application/json') handleImport(file);
+    if (file) handleImport(file);
   });
 
   dropArea.addEventListener('click', () => fileInput.click());
@@ -3336,6 +3566,8 @@ function initElements() {
     importFile: document.getElementById('import-file'),
     downloadExport: document.getElementById('download-export'),
     doImport: document.getElementById('do-import'),
+    exportFormat: document.getElementById('export-format'),
+    importFormat: document.getElementById('import-format'),
 
     // Charts
     trendCategorySelect: document.getElementById('trend-category-select'),
