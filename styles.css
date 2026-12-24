@@ -1861,3 +1861,97 @@ body.no-animations *::after {
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: var(--radius-full); }
 *::-webkit-scrollbar-thumb:hover { background: var(--color-border-strong); }
+
+/* ========================================= */
+/* CATEGORÍAS PERSONALIZADAS */
+/* ========================================= */
+
+.custom-categories-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.custom-category-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.custom-category-emoji {
+  font-size: var(--text-lg);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.custom-category-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-category-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-category-type {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.custom-category-type--expense {
+  color: var(--color-danger);
+}
+
+.custom-category-type--income {
+  color: var(--color-success);
+}
+
+.custom-category-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.custom-category-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.custom-category-btn:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+.custom-category-btn--delete:hover {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger);
+}
+
+.add-category-form .form-grid {
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-2);
+  align-items: end;
+}

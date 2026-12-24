@@ -41,6 +41,161 @@ const INCOME_CATEGORIES = {
 
 const ALL_CATEGORIES = { ...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES };
 
+// =========================================
+// CATEGORÍAS PERSONALIZADAS
+// =========================================
+let customCategories = []; // Array de { id, name, emoji, type: 'expense'|'income' }
+
+const CUSTOM_CATEGORIES_KEY = 'gastos-pwa-custom-categories';
+
+function loadCustomCategories() {
+  try {
+    const saved = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    if (saved) {
+      customCategories = JSON.parse(saved);
+    }
+  } catch (e) {
+    console.warn('Error cargando categorías personalizadas:', e);
+    customCategories = [];
+  }
+}
+
+function saveCustomCategories() {
+  try {
+    localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(customCategories));
+    syncCustomCategoriesToSupabase();
+  } catch (e) {
+    console.error('Error guardando categorías personalizadas:', e);
+  }
+}
+
+function addCustomCategory(name, emoji, type) {
+  const id = 'custom_' + Date.now().toString(36);
+  const newCat = { id, name, emoji, type };
+  customCategories.push(newCat);
+  saveCustomCategories();
+  renderCustomCategoriesUI();
+  return newCat;
+}
+
+function editCustomCategory(id, name, emoji, type) {
+  const idx = customCategories.findIndex(c => c.id === id);
+  if (idx !== -1) {
+    customCategories[idx] = { id, name, emoji, type };
+    saveCustomCategories();
+    renderCustomCategoriesUI();
+  }
+}
+
+function deleteCustomCategory(id) {
+  customCategories = customCategories.filter(c => c.id !== id);
+  saveCustomCategories();
+  renderCustomCategoriesUI();
+}
+
+function getCustomCategoriesByType(type) {
+  return customCategories.filter(c => c.type === type);
+}
+
+function getAllCategoriesForType(type) {
+  const builtIn = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const custom = getCustomCategoriesByType(type);
+  const customMap = {};
+  custom.forEach(c => {
+    customMap[c.id] = `${c.emoji} ${c.name}`;
+  });
+  return { ...builtIn, ...customMap };
+}
+
+function syncCustomCategoriesToSupabase() {
+  try {
+    const deviceId = getDeviceId();
+    // Primero eliminar las existentes
+    supabaseFetch(
+      `custom_categories?device_id=eq.${encodeURIComponent(deviceId)}`,
+      { method: 'DELETE' }
+    ).catch(() => {});
+
+    if (customCategories.length > 0) {
+      supabaseFetch('custom_categories', {
+        method: 'POST',
+        body: JSON.stringify(customCategories.map(c => ({
+          device_id: deviceId,
+          id: c.id,
+          name: c.name,
+          emoji: c.emoji,
+          type: c.type
+        })))
+      }).catch(() => {});
+    }
+  } catch (e) {
+    console.warn('Sync custom categories failed:', e);
+  }
+}
+
+function renderCustomCategoriesUI() {
+  const container = document.getElementById('custom-categories-list');
+  if (!container) return;
+
+  const expenseCats = getCustomCategoriesByType('expense');
+  const incomeCats = getCustomCategoriesByType('income');
+
+  let html = '';
+
+  if (expenseCats.length > 0) {
+    html += '<div style="margin-bottom: var(--space-3);"><div style="font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--color-text-secondary); margin-bottom: var(--space-2); text-transform: uppercase; letter-spacing: 0.05em;">Gastos</div>';
+    expenseCats.forEach(cat => {
+      html += `
+        <div class="custom-category-item">
+          <div class="custom-category-emoji">${cat.emoji}</div>
+          <div class="custom-category-info">
+            <div class="custom-category-name">${escapeHtml(cat.name)}</div>
+            <div class="custom-category-type custom-category-type--expense">Gasto</div>
+          </div>
+          <div class="custom-category-actions">
+            <button class="custom-category-btn custom-category-btn--delete" data-cat-id="${cat.id}" title="Eliminar">🗑️</button>
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+  }
+
+  if (incomeCats.length > 0) {
+    html += '<div style="margin-bottom: var(--space-3);"><div style="font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--color-text-secondary); margin-bottom: var(--space-2); text-transform: uppercase; letter-spacing: 0.05em;">Ingresos</div>';
+    incomeCats.forEach(cat => {
+      html += `
+        <div class="custom-category-item">
+          <div class="custom-category-emoji">${cat.emoji}</div>
+          <div class="custom-category-info">
+            <div class="custom-category-name">${escapeHtml(cat.name)}</div>
+            <div class="custom-category-type custom-category-type--income">Ingreso</div>
+          </div>
+          <div class="custom-category-actions">
+            <button class="custom-category-btn custom-category-btn--delete" data-cat-id="${cat.id}" title="Eliminar">🗑️</button>
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+  }
+
+  if (!expenseCats.length && !incomeCats.length) {
+    html = '<p style="font-size: var(--text-sm); color: var(--color-text-muted); text-align: center; padding: var(--space-4);">No hay categorías personalizadas aún.</p>';
+  }
+
+  container.innerHTML = html;
+
+  // Attach delete listeners
+  container.querySelectorAll('.custom-category-btn--delete').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const catId = btn.dataset.catId;
+      deleteCustomCategory(catId);
+    });
+  });
+}
+
 // Chart instances
 let chartInstances = {
   expensesCategory: null,
@@ -607,7 +762,7 @@ function getCategoryLabel(cat) {
 }
 
 function getCategoriesForType(type) {
-  return type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  return getAllCategoriesForType(type);
 }
 
 function hapticFeedback(type = 'light') {
@@ -2486,17 +2641,18 @@ function updateCategoryOptions() {
 function updateFilterCategories() {
   const type = elements.filterType.value;
   let categories = {};
-  if (type === 'income') categories = INCOME_CATEGORIES;
-  else if (type === 'expense') categories = EXPENSE_CATEGORIES;
-  else categories = ALL_CATEGORIES;
+  if (type === 'income') categories = getAllCategoriesForType('income');
+  else if (type === 'expense') categories = getAllCategoriesForType('expense');
+  else categories = { ...ALL_CATEGORIES, ...getCustomCategoriesByType('expense').reduce((acc, c) => { acc[c.id] = `${c.emoji} ${c.name}`; return acc; }, {}), ...getCustomCategoriesByType('income').reduce((acc, c) => { acc[c.id] = `${c.emoji} ${c.name}`; return acc; }, {}) };
 
   elements.filterCategory.innerHTML = '<option value="">Todas las categorías</option>' +
     Object.entries(categories).map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
 }
 
 function updateGoalCategories() {
+  const cats = getAllCategoriesForType('expense');
   elements.goalCategory.innerHTML = '<option value="">Categoría (para límite de gasto)</option>' +
-    Object.entries(EXPENSE_CATEGORIES).map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
+    Object.entries(cats).map(([value, label]) => `<option value="${value}">${label}</option>`).join('');
 }
 
 function populateFilterMonths() {
@@ -3589,6 +3745,30 @@ function setupEventListeners() {
     });
   });
 
+  // Add custom category
+  const addCategoryBtn = document.getElementById('add-category-btn');
+  if (addCategoryBtn) {
+    addCategoryBtn.addEventListener('click', () => {
+      const nameInput = document.getElementById('new-category-name');
+      const emojiSelect = document.getElementById('new-category-emoji');
+      const typeSelect = document.getElementById('new-category-type');
+
+      const name = nameInput.value.trim();
+      const emoji = emojiSelect.value;
+      const type = typeSelect.value;
+
+      if (!name) {
+        showToast('Ingresa un nombre para la categoría', 'error');
+        nameInput.focus();
+        return;
+      }
+
+      addCustomCategory(name, emoji, type);
+      nameInput.value = '';
+      showToast('Categoría creada', 'success');
+    });
+  }
+
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', (e) => {
@@ -3899,6 +4079,12 @@ function initElements() {
     settingDateFormat: document.getElementById('setting-date-format'),
     resetAllDataBtn: document.getElementById('reset-all-data'),
 
+    // Custom Categories
+    newCategoryName: document.getElementById('new-category-name'),
+    newCategoryEmoji: document.getElementById('new-category-emoji'),
+    newCategoryType: document.getElementById('new-category-type'),
+    addCategoryBtn: document.getElementById('add-category-btn'),
+
     // Import/Export
     fileDropArea: document.getElementById('file-drop-area'),
     importFile: document.getElementById('import-file'),
@@ -3917,6 +4103,8 @@ async function init() {
   initElements();
   checkSession();
   await loadData();
+  loadCustomCategories();
+  renderCustomCategoriesUI();
   loadTheme();
   loadSettings();
 
