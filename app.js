@@ -2185,7 +2185,8 @@ function closeModal(modalId) {
   modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
 
   try { modal.close(); } catch { /* ignore */ }
-  releaseFocusTrap();
+  // No llamar releaseFocusTrap() aquí para evitar efectos secundarios
+  // que puedan borrar los datos al cerrar modales
 }
 
 function showConfirm(message, onConfirm, onCancel) {
@@ -2796,9 +2797,9 @@ function handleImport(file) {
 
       render();
       renderGoals();
+      closeModal('import-export-modal');
       showToast('Datos importados correctamente', 'success');
       hapticFeedback('success');
-      // No cerrar el modal aquí; el usuario lo cierra con X o Cerrar
     } catch (err) {
       console.error('Import error:', err);
       showToast('Error al importar: archivo inválido', 'error');
@@ -3115,19 +3116,15 @@ function setupEventListeners() {
   });
 
   // Cerrar modales al hacer click en X o botón "Cerrar" (value="cancel")
+  // Dejar que el dialog se cierre nativamente (form method="dialog") y solo
+  // asegurar que los datos se redibujen después, igual que hace Configuración
   document.querySelectorAll('.modal__close, [value="cancel"]').forEach(btn => {
     btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const modal = btn.closest('dialog');
-      if (modal) {
-        modal.classList.remove('modal--open');
-        modal.querySelector('.modal-backdrop')?.classList.remove('modal-backdrop--open');
-        try { modal.close(); } catch { /* ignore */ }
-      }
       // Redibujar datos después de cerrar cualquier modal para que no desaparezcan
-      render();
-      renderGoals();
+      setTimeout(() => {
+        render();
+        renderGoals();
+      }, 0);
     });
   });
 
