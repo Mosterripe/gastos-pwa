@@ -153,7 +153,10 @@ function navigateToApp() {
   localStorage.setItem(SESSION_KEY, 'true');
   isLoggedIn = true;
   const loginScreen = document.getElementById('login-screen');
-  if (loginScreen) loginScreen.style.display = 'none';
+  if (loginScreen) {
+    loginScreen.style.display = 'none';
+    loginScreen.classList.add('hidden');
+  }
   document.body.classList.remove('no-session');
   setRoute('app');
   render();
@@ -239,7 +242,10 @@ function logout() {
   localStorage.removeItem(USER_NAME_KEY);
   isLoggedIn = false;
   const loginScreen = document.getElementById('login-screen');
-  if (loginScreen) loginScreen.style.display = 'flex';
+  if (loginScreen) {
+    loginScreen.style.display = 'flex';
+    loginScreen.classList.remove('hidden');
+  }
   document.body.classList.add('no-session');
   setRoute('login');
   const emailInput = document.getElementById('login-email');
@@ -3230,10 +3236,10 @@ function setupEventListeners() {
       });
       btn.classList.add('active');
 
-      document.querySelectorAll('.login-form').forEach(f => f.style.display = 'none');
+      document.querySelectorAll('.login-form').forEach(f => f.classList.add('login-form--hidden'));
       const tab = btn.dataset.loginTab;
       const form = document.getElementById(`${tab}-form`);
-      if (form) form.style.display = 'block';
+      if (form) form.classList.remove('login-form--hidden');
     });
   });
 

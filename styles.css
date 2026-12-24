@@ -1819,6 +1819,10 @@ body.no-animations *::after {
   gap: var(--space-3);
 }
 
+.login-form--hidden {
+  display: none !important;
+}
+
 .login-footer {
   display: flex;
   flex-direction: column;
