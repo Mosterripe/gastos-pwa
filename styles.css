@@ -1613,8 +1613,8 @@ a:hover { text-decoration: underline; }
 
 .exchange-ticker__track {
   display: flex;
-  min-width: 160vw;
-  animation: exchange-ticker-scroll 50s linear infinite;
+  min-width: 300vw;
+  animation: exchange-ticker-scroll 40s linear infinite;
 }
 
 .exchange-ticker__content {
