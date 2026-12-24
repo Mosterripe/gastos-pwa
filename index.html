@@ -783,6 +783,20 @@
     <p><span id="version-info">v1.0</span> · Funciona online y offline · Datos guardados localmente y en la nube</p>
   </footer>
 
+  <script>
+    // Verificar sesión ANTES de cargar app.js
+    const loginScreen = document.getElementById('login-screen');
+    const hasSession = localStorage.getItem('gastos-pwa-session') === 'true';
+
+    if (hasSession) {
+      document.body.classList.remove('no-session');
+      if (loginScreen) loginScreen.style.display = 'none';
+    } else {
+      document.body.classList.add('no-session');
+      if (loginScreen) loginScreen.style.display = 'flex';
+      window.location.hash = 'login';
+    }
+  </script>
   <script src="app.js"></script>
   <!-- CDN para exportar a PDF (jsPDF) y Excel (SheetJS) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
