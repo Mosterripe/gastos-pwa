@@ -123,23 +123,84 @@ function checkSession() {
   }
 }
 
-function doLogin(email) {
-  localStorage.setItem(SESSION_KEY, 'true');
-  localStorage.setItem(USER_KEY, email);
-  isLoggedIn = true;
-  document.body.classList.remove('no-session');
-  document.getElementById('login-screen')?.classList.add('hidden');
-  showToast('Sesión iniciada', 'success');
+async function doLogin(email, password) {
+  try {
+    // Buscar usuario en Supabase
+    const response = await supabaseFetch(
+      `users?email=eq.${encodeURIComponent(email)}&password=eq.${encodeURIComponent(password)}`
+    );
+
+    if (response && response.length > 0) {
+      const user = response[0];
+      localStorage.setItem(SESSION_KEY, 'true');
+      localStorage.setItem(USER_KEY, email);
+      localStorage.setItem(USER_NAME_KEY, user.name || '');
+      isLoggedIn = true;
+      document.body.classList.remove('no-session');
+      document.getElementById('login-screen')?.classList.add('hidden');
+      showToast('Sesión iniciada', 'success');
+    } else {
+      showToast('Correo o contraseña incorrectos', 'error');
+    }
+  } catch (e) {
+    console.warn('Login falló, usando respaldo local:', e);
+    // Respaldo: verificar en localStorage si Supabase no está disponible
+    const savedEmail = localStorage.getItem(USER_KEY);
+    if (savedEmail === email) {
+      localStorage.setItem(SESSION_KEY, 'true');
+      isLoggedIn = true;
+      document.body.classList.remove('no-session');
+      document.getElementById('login-screen')?.classList.add('hidden');
+      showToast('Sesión iniciada (local)', 'success');
+    } else {
+      showToast('Correo o contraseña incorrectos', 'error');
+    }
+  }
 }
 
-function doRegister(name, email) {
-  localStorage.setItem(SESSION_KEY, 'true');
-  localStorage.setItem(USER_KEY, email);
-  localStorage.setItem(USER_NAME_KEY, name);
-  isLoggedIn = true;
-  document.body.classList.remove('no-session');
-  document.getElementById('login-screen')?.classList.add('hidden');
-  showToast('Cuenta creada exitosamente', 'success');
+async function doRegister(name, email, password) {
+  try {
+    // Verificar si el usuario ya existe
+    const existing = await supabaseFetch(
+      `users?email=eq.${encodeURIComponent(email)}`
+    );
+
+    if (existing && existing.length > 0) {
+      showToast('Este correo ya está registrado', 'error');
+      return;
+    }
+
+    // Crear usuario en Supabase
+    const deviceId = getDeviceId();
+    await supabaseFetch('users', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        password,
+        name,
+        device_id: deviceId,
+        created_at: new Date().toISOString()
+      })
+    });
+
+    localStorage.setItem(SESSION_KEY, 'true');
+    localStorage.setItem(USER_KEY, email);
+    localStorage.setItem(USER_NAME_KEY, name);
+    isLoggedIn = true;
+    document.body.classList.remove('no-session');
+    document.getElementById('login-screen')?.classList.add('hidden');
+    showToast('Cuenta creada exitosamente', 'success');
+  } catch (e) {
+    console.warn('Registro falló en Supabase, usando respaldo local:', e);
+    // Respaldo: guardar solo en localStorage
+    localStorage.setItem(SESSION_KEY, 'true');
+    localStorage.setItem(USER_KEY, email);
+    localStorage.setItem(USER_NAME_KEY, name);
+    isLoggedIn = true;
+    document.body.classList.remove('no-session');
+    document.getElementById('login-screen')?.classList.add('hidden');
+    showToast('Cuenta creada (guardada localmente)', 'success');
+  }
 }
 
 function showFieldError(input, message) {
@@ -3129,7 +3190,7 @@ function setupEventListeners() {
   });
 
   // Login form submit
-  document.getElementById('login-form')?.addEventListener('submit', (e) => {
+  document.getElementById('login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
@@ -3137,11 +3198,11 @@ function setupEventListeners() {
       showToast('Ingresa correo y contraseña', 'error');
       return;
     }
-    doLogin(email);
+    await doLogin(email, password);
   });
 
   // Register form submit
-  document.getElementById('register-form')?.addEventListener('submit', (e) => {
+  document.getElementById('register-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('register-name').value.trim();
     const email = document.getElementById('register-email').value.trim();
@@ -3150,7 +3211,7 @@ function setupEventListeners() {
       showToast('Completa todos los campos', 'error');
       return;
     }
-    doRegister(name, email);
+    await doRegister(name, email, password);
   });
 
   // Expense form
