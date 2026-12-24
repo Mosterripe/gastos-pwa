@@ -3264,17 +3264,21 @@ function setupEventListeners() {
       const password = document.getElementById('login-password').value;
 
       if (!email) {
-        showToast('Ingresa tu correo electrónico', 'error');
+        console.log('[login] Error: correo vacío');
+        showToast('Ingresa tu correo electrónico', 'error', 5000);
         return;
       }
 
       const emailCheck = validateEmail(email);
+      console.log('[login] Resultado validación email:', emailCheck);
       if (!emailCheck.valid) {
-        showToast(emailCheck.message, 'error');
+        console.log('[login] Mostrando toast de error:', emailCheck.message);
+        showToast(emailCheck.message, 'error', 5000);
         return;
       }
       if (!password) {
-        showToast('Ingresa tu contraseña', 'error');
+        console.log('[login] Error: contraseña vacía');
+        showToast('Ingresa tu contraseña', 'error', 5000);
         return;
       }
 
@@ -3299,17 +3303,21 @@ function setupEventListeners() {
       console.log('[register] Valores:', { name, email, password: password ? '***' : '' });
 
       if (!name) {
+        console.log('[register] Error: nombre vacío');
         showToast('Ingresa tu nombre completo', 'error');
         return;
       }
 
       const emailCheck = validateEmail(email);
+      console.log('[register] Resultado validación email:', emailCheck);
       if (!emailCheck.valid) {
-        showToast(emailCheck.message, 'error');
+        console.log('[register] Mostrando toast de error:', emailCheck.message);
+        showToast(emailCheck.message, 'error', 5000);
         return;
       }
       if (!password) {
-        showToast('Ingresa tu contraseña', 'error');
+        console.log('[register] Error: contraseña vacía');
+        showToast('Ingresa tu contraseña', 'error', 5000);
         return;
       }
 
