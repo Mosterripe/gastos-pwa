@@ -3099,6 +3099,23 @@ function setupEventListeners() {
     if (fileInput.files[0]) handleImport(fileInput.files[0]);
   });
 
+  // Cerrar modales al hacer click en X o botón "Cerrar" (value="cancel")
+  document.querySelectorAll('.modal__close, [value="cancel"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const modal = btn.closest('dialog');
+      if (modal) closeModal(modal.id);
+    });
+  });
+
+  // Limpiar focus trap cuando un dialog se cierra (nativamente o por JS)
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.addEventListener('close', () => {
+      releaseFocusTrap();
+    });
+  });
+
   // Chart detail buttons
   document.querySelectorAll('[data-chart]').forEach(btn => {
     btn.addEventListener('click', () => openChartModal(btn.dataset.chart));
