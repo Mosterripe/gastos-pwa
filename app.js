@@ -12,10 +12,18 @@ const SETTINGS_KEY = 'gastos-pwa-settings';
 const THEME_KEY = 'gastos-pwa-theme';
 const DEVICE_ID_KEY = 'gastos-pwa-device-id';
 
-// Genera o recupera un identificador de dispositivo único para aislar los datos en Supabase
+// Genera o recupera un identificador de dispositivo único para aislar los datos en Supabase.
+// Si hay sesión iniciada, usa el email del usuario para que los datos se sincronicen
+// entre dispositivos (PC, Android, etc.) bajo la misma cuenta.
 function getDeviceId() {
   let deviceId = localStorage.getItem(DEVICE_ID_KEY);
-  if (!deviceId) {
+  const userEmail = localStorage.getItem(USER_KEY);
+
+  if (userEmail && deviceId !== userEmail) {
+    // Migrar al email del usuario si ya hay sesión
+    deviceId = userEmail;
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  } else if (!deviceId) {
     deviceId = crypto.randomUUID();
     localStorage.setItem(DEVICE_ID_KEY, deviceId);
   }
