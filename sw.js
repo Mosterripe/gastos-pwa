@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gastos-pwa-v16';
+const CACHE_NAME = 'gastos-pwa-v17';
 const ASSETS = [
   '/',
   '/index.html',
