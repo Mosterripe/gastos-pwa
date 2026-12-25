@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#2563eb">
   <meta name="description" content="Gastos & Ingresos PWA - Controla tus finanzas con gráficos, metas de ahorro y análisis inteligente">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -878,55 +879,51 @@
       console.log('Modo archivo local: Service Worker deshabilitado');
     }
 
-    // Install prompt handling
+    // Install prompt handling - Chrome/Android
     let deferredPrompt = null;
+    const installBtn = document.getElementById('install-btn');
+    const dismissInstallBtn = document.getElementById('dismiss-install');
+    const installPrompt = document.getElementById('install-prompt');
+
     window.addEventListener('beforeinstallprompt', (e) => {
+      // Prevent Chrome 67 and earlier from automatically showing the prompt
       e.preventDefault();
+      // Stash the event so it can be triggered later
       deferredPrompt = e;
-      showInstallPrompt();
+      // Show custom install button/banner
+      if (installPrompt && !localStorage.getItem('install-dismissed')) {
+        installPrompt.style.display = 'flex';
+        requestAnimationFrame(() => {
+          const modal = installPrompt.querySelector('.modal');
+          if (modal) modal.style.transform = 'translateX(-50%) translateY(0)';
+        });
+      }
     });
 
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
-      hideInstallPrompt();
+      if (installPrompt) installPrompt.style.display = 'none';
     });
 
-    function showInstallPrompt() {
-      if (deferredPrompt && !localStorage.getItem('install-dismissed')) {
-        document.getElementById('install-prompt').hidden = false;
-        // Trigger animation
-        requestAnimationFrame(() => {
-          const modal = document.querySelector('#install-prompt .modal');
-          if (modal) modal.style.transform = 'translateX(-50%) translateY(0)';
-        });
-      }
-    }
-
-    function hideInstallPrompt() {
-      const prompt = document.getElementById('install-prompt');
-      if (prompt) {
-        const modal = prompt.querySelector('.modal');
-        if (modal) modal.style.transform = 'translateX(-50%) translateY(100%)';
-        setTimeout(() => prompt.hidden = true, 300);
-      }
-    }
-
-    // Install button
-    document.getElementById('install-btn')?.addEventListener('click', async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-          deferredPrompt = null;
-          hideInstallPrompt();
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            deferredPrompt = null;
+            if (installPrompt) installPrompt.style.display = 'none';
+          }
         }
-      }
-    });
+      });
+    }
 
-    document.getElementById('dismiss-install')?.addEventListener('click', () => {
-      localStorage.setItem('install-dismissed', 'true');
-      hideInstallPrompt();
-    });
+    if (dismissInstallBtn) {
+      dismissInstallBtn.addEventListener('click', () => {
+        localStorage.setItem('install-dismissed', 'true');
+        if (installPrompt) installPrompt.style.display = 'none';
+      });
+    }
   </script>
 </body>
 </html>
