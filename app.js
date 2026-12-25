@@ -3321,6 +3321,50 @@ function registerMissingCategoriesFromTransactions(newTransactions) {
   renderCustomCategoriesUI();
 }
 
+// Parsear una línea CSV respetando comillas dobles (ej: "texto, con comas")
+function parseCSVLine(line) {
+  const fields = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && i + 1 < line.length && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === ',' && !inQuotes) {
+      fields.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  fields.push(current);
+  return fields;
+}
+
+// Convertir fecha DD/MM/YYYY a YYYY-MM-DD (o dejarla si ya está en ISO)
+function toISODate(dateStr) {
+  if (!dateStr) return '';
+  const m = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    const [, d, mo, y] = m;
+    return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  return dateStr;
+}
+
+// Mapear tipo de transacción desde texto externo (INGRESO/GASTO -> income/expense)
+function mapTransactionType(typeStr) {
+  const t = String(typeStr || '').trim().toUpperCase();
+  if (t === 'INGRESO' || t === 'INCOME') return 'income';
+  if (t === 'GASTO' || t === 'EXPENSE') return 'expense';
+  return null;
+}
+
 function handleImport(file) {
   const reader = new FileReader();
 
@@ -3379,53 +3423,98 @@ function handleImport(file) {
       } else {
         // Es CSV
         const lines = trimmed.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-        let section = null;
         const importedTx = [];
 
-        for (const line of lines) {
-          if (line === '=== MOVIMIENTOS ===') {
-            section = 'tx';
-            continue;
-          }
-          if (line === '=== METAS ===') {
-            section = 'goals';
-            continue;
-          }
+        // Detectar si es el formato propio de la app (con secciones === MOVIMIENTOS ===)
+        // o un CSV genérico con encabezado (ej. de otros sistemas)
+        const isAppFormat = lines.some(l => l === '=== MOVIMIENTOS ===');
 
-          if (section === 'tx' && !line.startsWith('id,')) {
-            const parts = line.split(',');
-            if (parts.length >= 7) {
-              const [id, type, name, amount, category, date, recurring, createdAt] = parts;
-              const tx = {
-                id,
-                type,
-                name: name.replace(/""/g, '"'),
-                amount: parseFloat(amount),
-                category,
-                date,
-                recurring: recurring === 'true',
-                createdAt
-              };
-              transactions.push(tx);
-              importedTx.push(tx);
+        if (isAppFormat) {
+          let section = null;
+          for (const line of lines) {
+            if (line === '=== MOVIMIENTOS ===') { section = 'tx'; continue; }
+            if (line === '=== METAS ===') { section = 'goals'; continue; }
+
+            if (section === 'tx' && !line.startsWith('id,')) {
+              const parts = parseCSVLine(line);
+              if (parts.length >= 7) {
+                const tx = {
+                  id: parts[0],
+                  type: parts[1],
+                  name: parts[2].replace(/""/g, '"'),
+                  amount: parseFloat(parts[3]),
+                  category: parts[4],
+                  date: parts[5],
+                  recurring: parts[6] === 'true',
+                  createdAt: parts[7]
+                };
+                transactions.push(tx);
+                importedTx.push(tx);
+              }
+            }
+
+            if (section === 'goals' && !line.startsWith('id,')) {
+              const parts = parseCSVLine(line);
+              if (parts.length >= 8) {
+                goals.push({
+                  id: parts[0],
+                  name: parts[1].replace(/""/g, '"'),
+                  target: parseFloat(parts[2]),
+                  current: parseFloat(parts[3]),
+                  deadline: parts[4],
+                  type: parts[5],
+                  category: parts[6] || undefined,
+                  createdAt: parts[7]
+                });
+              }
             }
           }
+        } else {
+          // CSV genérico con encabezado (primer línea = nombres de columnas)
+          const headers = parseCSVLine(lines[0]).map(h => h.trim().toLowerCase());
+          const idx = {};
+          headers.forEach((h, i) => { idx[h] = i; });
 
-          if (section === 'goals' && !line.startsWith('id,')) {
-            const parts = line.split(',');
-            if (parts.length >= 8) {
-              const [id, name, target, current, deadline, type, category, createdAt] = parts;
-              goals.push({
-                id,
-                name: name.replace(/""/g, '"'),
-                target: parseFloat(target),
-                current: parseFloat(current),
-                deadline,
-                type,
-                category: category || undefined,
-                createdAt
-              });
+          const get = (name, fields) => {
+            const j = idx[name];
+            return j !== undefined && j < fields.length ? fields[j] : '';
+          };
+
+          for (let i = 1; i < lines.length; i++) {
+            const fields = parseCSVLine(lines[i]);
+            if (fields.length < 3) continue;
+
+            const id = get('id', fields) || generateId();
+            const title = get('title', fields) || get('name', fields) || '';
+            const amountRaw = get('amount', fields);
+            const dateRaw = get('date', fields);
+            const category = get('category', fields) || 'Otros';
+            const typeRaw = get('type', fields);
+
+            let type = mapTransactionType(typeRaw);
+            let amount = parseFloat(amountRaw) || 0;
+
+            // Si no se pudo determinar por texto, inferir por el signo del monto
+            if (!type) {
+              type = amount < 0 ? 'expense' : 'income';
             }
+
+            // Guardar valor absoluto; el tipo ya define si es gasto o ingreso
+            amount = Math.abs(amount);
+            const date = toISODate(dateRaw);
+
+            const tx = {
+              id,
+              type,
+              name: title,
+              amount,
+              category,
+              date,
+              recurring: false,
+              createdAt: date
+            };
+            transactions.push(tx);
+            importedTx.push(tx);
           }
         }
 
