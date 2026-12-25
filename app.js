@@ -3155,7 +3155,7 @@ function exportData() {
         goals: includeGoals ? goals : [],
         settings: includeSettings ? settings : {},
         exportedAt: new Date().toISOString(),
-        version: '1.0'
+        version: '2.0'
       };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       downloadBlob(blob, `gastos-backup-${dateStr}.json`);
