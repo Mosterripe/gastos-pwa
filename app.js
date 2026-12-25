@@ -3258,6 +3258,69 @@ function exportData() {
 }
 
 // Importar desde JSON o CSV
+function enableImportButton(file) {
+  const btn = document.getElementById('do-import');
+  const preview = document.getElementById('import-preview');
+  if (btn) btn.disabled = false;
+  if (preview) {
+    preview.hidden = false;
+    const kb = (file.size / 1024).toFixed(1);
+    preview.textContent = `Archivo seleccionado: ${file.name} (${kb} KB)`;
+  }
+}
+
+// Emoji por defecto para una categoría nueva
+function getDefaultEmoji(category, type) {
+  const lower = String(category).toLowerCase();
+  if (type === 'income') {
+    if (lower.includes('salar') || lower.includes('trabajo') || lower.includes('nomina')) return '💼';
+    if (lower.includes('freelan')) return '💻';
+    if (lower.includes('inversion') || lower.includes('invest')) return '📈';
+    if (lower.includes('regalo')) return '🎁';
+    return '📦';
+  }
+  if (lower.includes('comida') || lower.includes('food') || lower.includes('super') || lower.includes('restaur')) return '🍔';
+  if (lower.includes('transpor') || lower.includes('uber') || lower.includes('taxi') || lower.includes('bus') || lower.includes('combustible') || lower.includes('gasolina')) return '🚌';
+  if (lower.includes('compra') || lower.includes('shop') || lower.includes('mall') || lower.includes('amazon')) return '🛍️';
+  if (lower.includes('entreten') || lower.includes('cine') || lower.includes('juego') || lower.includes('netflix') || lower.includes('spotify')) return '🎮';
+  if (lower.includes('salud') || lower.includes('medic') || lower.includes('doctor') || lower.includes('farmacia') || lower.includes('dentist')) return '💊';
+  if (lower.includes('servicio') || lower.includes('luz') || lower.includes('agua') || lower.includes('internet') || lower.includes('telefono') || lower.includes('telefono')) return '⚡';
+  return '📦';
+}
+
+// Crea automáticamente categorías personalizadas para las que falten en los movimientos importados
+function registerMissingCategoriesFromTransactions(newTransactions) {
+  if (!newTransactions || newTransactions.length === 0) return;
+
+  const existing = new Set();
+  Object.keys(EXPENSE_CATEGORIES).forEach(k => existing.add(k));
+  Object.keys(INCOME_CATEGORIES).forEach(k => existing.add(k));
+  customCategories.forEach(c => {
+    existing.add(c.id);
+    existing.add(c.name);
+  });
+
+  const missing = [];
+  const seen = new Set();
+
+  newTransactions.forEach(t => {
+    const cat = t.category;
+    if (!cat || existing.has(cat) || seen.has(cat)) return;
+    seen.add(cat);
+    missing.push({ name: cat, type: t.type, emoji: getDefaultEmoji(cat, t.type) });
+  });
+
+  if (missing.length === 0) return;
+
+  missing.forEach(m => {
+    const id = 'custom_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 4);
+    customCategories.push({ id, name: m.name, emoji: m.emoji, type: m.type });
+  });
+
+  saveCustomCategories();
+  renderCustomCategoriesUI();
+}
+
 function handleImport(file) {
   const reader = new FileReader();
 
@@ -3284,14 +3347,17 @@ function handleImport(file) {
         const merge = document.getElementById('import-merge').checked;
 
         if (data.transactions) {
+          let newTx;
           if (merge) {
             const existingIds = new Set(transactions.map(t => t.id));
-            const newTx = data.transactions.filter(t => !existingIds.has(t.id));
+            newTx = data.transactions.filter(t => !existingIds.has(t.id));
             transactions = [...newTx, ...transactions];
           } else {
+            newTx = data.transactions;
             transactions = data.transactions;
           }
           saveTransactions();
+          registerMissingCategoriesFromTransactions(newTx);
         }
 
         if (data.goals) {
@@ -3314,6 +3380,7 @@ function handleImport(file) {
         // Es CSV
         const lines = trimmed.split('\n').map(l => l.trim()).filter(l => l.length > 0);
         let section = null;
+        const importedTx = [];
 
         for (const line of lines) {
           if (line === '=== MOVIMIENTOS ===') {
@@ -3329,7 +3396,7 @@ function handleImport(file) {
             const parts = line.split(',');
             if (parts.length >= 7) {
               const [id, type, name, amount, category, date, recurring, createdAt] = parts;
-              transactions.push({
+              const tx = {
                 id,
                 type,
                 name: name.replace(/""/g, '"'),
@@ -3338,7 +3405,9 @@ function handleImport(file) {
                 date,
                 recurring: recurring === 'true',
                 createdAt
-              });
+              };
+              transactions.push(tx);
+              importedTx.push(tx);
             }
           }
 
@@ -3362,10 +3431,14 @@ function handleImport(file) {
 
         saveTransactions();
         saveGoals();
+        registerMissingCategoriesFromTransactions(importedTx);
       }
 
       render();
       renderGoals();
+      renderCustomCategoriesUI();
+      updateCategoryOptions();
+      updateFilterCategories();
       closeModal('import-export-modal');
       showToast('Datos importados correctamente', 'success');
       hapticFeedback('success');
@@ -3408,6 +3481,13 @@ function setupEventListeners() {
   elements.importExportBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     closeDropdowns();
+    // Reset estado de importación al abrir el modal
+    const importBtn = document.getElementById('do-import');
+    const importPreview = document.getElementById('import-preview');
+    const importFile = document.getElementById('import-file');
+    if (importBtn) importBtn.disabled = true;
+    if (importPreview) { importPreview.hidden = true; importPreview.textContent = ''; }
+    if (importFile) importFile.value = '';
     openModal('import-export-modal');
     // Default to export tab
     document.querySelector('[data-ie-tab="export"]').click();
@@ -3857,7 +3937,10 @@ function setupEventListeners() {
 
   dropArea.addEventListener('drop', (e) => {
     const file = e.dataTransfer.files[0];
-    if (file) handleImport(file);
+    if (file) {
+      enableImportButton(file);
+      handleImport(file);
+    }
   });
 
   dropArea.addEventListener('click', () => fileInput.click());
@@ -3869,7 +3952,10 @@ function setupEventListeners() {
   });
 
   fileInput.addEventListener('change', (e) => {
-    if (e.target.files[0]) handleImport(e.target.files[0]);
+    const file = e.target.files[0];
+    if (!file) return;
+    enableImportButton(file);
+    handleImport(file);
   });
 
   elements.doImport.addEventListener('click', () => {
